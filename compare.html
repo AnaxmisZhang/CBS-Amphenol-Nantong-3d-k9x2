@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<title>4㎡ 虚拟沙盘三种方案 · 3D 展厅对比演示（V2 精简版）</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #0b1120; color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    user-select: none; -webkit-font-smoothing: antialiased;
+  }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  #c:active { cursor: grabbing; }
+
+  /* Top Scheme Bar */
+  .topbar {
+    position: fixed; top: 16px; left: 50%; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 6px; padding: 5px;
+    background: rgba(15, 23, 42, 0.86); backdrop-filter: blur(14px);
+    border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 13px;
+    box-shadow: 0 10px 28px rgba(0, 0, 0, 0.38); z-index: 10;
+  }
+  .tab {
+    border: 0; background: transparent; color: #94a3b8;
+    font-size: 13px; font-weight: 600; padding: 8px 15px; border-radius: 9px;
+    cursor: pointer; transition: all .16s ease; white-space: nowrap;
+  }
+  .tab:hover { color: #f8fafc; background: rgba(255,255,255,0.06); }
+  .tab.on { background: #2563eb; color: #ffffff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.42); }
+
+  /* Left Slim Control Panel */
+  .panel {
+    position: fixed; top: 16px; left: 16px; width: 236px;
+    background: rgba(15, 23, 42, 0.86); backdrop-filter: blur(14px);
+    border: 1px solid rgba(148, 163, 184, 0.2); border-radius: 13px;
+    padding: 15px; box-shadow: 0 10px 28px rgba(0,0,0,0.36); z-index: 10;
+  }
+  .ptitle { font-size: 15px; font-weight: 700; color: #f8fafc; margin-bottom: 3px; }
+  .psub { font-size: 11px; color: #94a3b8; margin-bottom: 12px; }
+  .sec-lbl {
+    font-size: 11px; font-weight: 600; color: #94a3b8;
+    margin: 11px 0 6px 0; display: flex; justify-content: space-between;
+  }
+  .floor-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; }
+  .btn-col { display: flex; flex-direction: column; gap: 5px; }
+  .btn-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .chip {
+    border: 1px solid rgba(148, 163, 184, 0.22); background: rgba(30, 41, 59, 0.65);
+    color: #cbd5e1; font-size: 12px; font-weight: 500; padding: 6px 4px;
+    border-radius: 7px; cursor: pointer; transition: all .14s; text-align: center;
+  }
+  .chip:hover { border-color: rgba(148,163,184,0.48); color: #fff; }
+  .chip.on { background: rgba(37,99,235,0.3); border-color: #60a5fa; color: #ffffff; font-weight: 600; }
+  .chip.warn.on { background: rgba(245,158,11,0.22); border-color: #fbbf24; color: #fde68a; }
+
+  .hint {
+    margin-top: 12px; padding-top: 9px; border-top: 1px solid rgba(148,163,184,0.16);
+    font-size: 11px; color: #64748b; line-height: 1.45;
+  }
+
+  /* Bottom-Right Ultra-Concise Spec Card */
+  .spec {
+    position: fixed; bottom: 16px; right: 16px; width: 268px;
+    background: rgba(15, 23, 42, 0.88); backdrop-filter: blur(14px);
+    border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 12px;
+    padding: 12px 14px; box-shadow: 0 10px 28px rgba(0,0,0,0.4); z-index: 10;
+  }
+  .spec-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; gap: 6px; }
+  .spec-title { font-size: 13.5px; font-weight: 700; color: #f8fafc; white-space: nowrap; }
+  .badge {
+    font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; white-space: nowrap;
+    background: rgba(37,99,235,0.25); color: #93c5fd; border: 1px solid rgba(96,165,250,0.4);
+  }
+  .badge.amber { background: rgba(245,158,11,0.2); color: #fcd34d; border-color: rgba(251,191,36,0.4); }
+  .badge.green { background: rgba(16,185,129,0.2); color: #6ee7b7; border-color: rgba(52,211,153,0.4); }
+  .kv { display: grid; grid-template-columns: 38px 1fr; row-gap: 4px; column-gap: 8px; font-size: 11.5px; }
+  .kv .k { color: #94a3b8; }
+  .kv .v { color: #f1f5f9; font-weight: 500; white-space: nowrap; }
+  .alert-box {
+    margin-top: 8px; padding: 6px 8px; border-radius: 7px; font-size: 11px; line-height: 1.35;
+    display: none;
+  }
+  .alert-box.show { display: block; }
+  .alert-box.warn { background: rgba(245,158,11,0.16); border: 1px solid rgba(251,191,36,0.38); color: #fde68a; }
+  .alert-box.ok   { background: rgba(16,185,129,0.16); border: 1px solid rgba(52,211,153,0.40); color: #a7f3d0; }
+  .lift-btn {
+    margin-top: 8px; width: 100%; padding: 7px 8px; border-radius: 7px;
+    border: 1px solid rgba(96,165,250,0.55); background: rgba(37,99,235,0.28);
+    color: #ffffff; font-size: 11.5px; font-weight: 600; cursor: pointer; transition: all .15s;
+    white-space: nowrap;
+  }
+  .lift-btn:hover { background: rgba(37,99,235,0.48); }
+  .lift-btn.on { background: rgba(16,185,129,0.28); border-color: #34d399; color: #d1fae5; }
+
+  .dim-pill {
+    position: fixed; bottom: 16px; left: 16px;
+    background: rgba(15, 23, 42, 0.78); border: 1px solid rgba(148,163,184,0.2);
+    border-radius: 9px; padding: 7px 12px; font-size: 11px; color: #94a3b8; z-index: 10;
+  }
+  .dim-pill b { color: #e2e8f0; }
+  .hover-tip {
+    position: fixed; pointer-events: none; z-index: 20; display: none;
+    background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(96, 165, 250, 0.55);
+    color: #f8fafc; font-size: 12px; font-weight: 600; padding: 5px 10px;
+    border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,0.4); white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="topbar">
+  <button class="tab on" data-mode="A">方案 A · 纯平面激光投影</button>
+  <button class="tab" data-mode="B">方案 B · 实体白模投影融合</button>
+  <button class="tab" data-mode="C">方案 C · 4㎡ 拼接触控桌</button>
+</div>
+
+<div class="panel">
+  <div class="ptitle">4㎡ 沙盘实景对比</div>
+  <div class="psub">1#–7# 厂区 1:100 · 39㎡ 展厅参照</div>
+
+  <div class="sec-lbl"><span>楼层切片（透视下层）</span></div>
+  <div class="floor-row">
+    <button class="chip" data-floor="all">全楼</button>
+    <button class="chip" data-floor="1">1F</button>
+    <button class="chip" data-floor="2">2F</button>
+    <button class="chip on" data-floor="3">3F</button>
+    <button class="chip" data-floor="4">4F</button>
+  </div>
+
+  <div class="sec-lbl"><span>展示图层</span></div>
+  <div class="btn-col">
+    <button class="chip on" data-layer="layout">楼层产线布局</button>
+    <button class="chip" data-layer="cust">客户分区图层</button>
+    <button class="chip" data-layer="live">AGV 路线 + 人员实时定位</button>
+  </div>
+
+  <div class="sec-lbl"><span>房间灯光</span></div>
+  <div class="btn-2">
+    <button class="chip on" data-light="dark">暗厅遮光</button>
+    <button class="chip warn" data-light="bright">开灯实测</button>
+  </div>
+
+  <div class="hint">点击楼栋联动墙屏 · 拖拽旋转 · 滚轮缩放 · 双击复位</div>
+</div>
+
+<div class="hover-tip" id="hover-tip"></div>
+
+<div class="dim-pill">展厅 <b>6.6m×6.0m（39㎡）</b> · 净高 <b>3.4m</b> · 沙盘 <b>2m×2m</b> · 人偶 <b>1.75m</b></div>
+
+<div class="spec">
+  <div class="spec-head">
+    <div class="spec-title" id="sp-title"></div>
+    <span class="badge" id="sp-badge"></span>
+  </div>
+  <div class="kv" id="sp-kv"></div>
+  <div class="alert-box" id="alert-box"></div>
+  <button class="lift-btn" id="btn-lift" style="display:none"></button>
+</div>
+
+<script src="./three.r128.min.js"></script>
+<script>
+(function () {
+  const canvas = document.getElementById('c');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b1220);
+  const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 60);
+
+  /* Real 1#-7# Campus Floor Functions */
+  const BLD = [
+    { id: '1#', x0: -59,   x1: 78.5, z0: -78.5, z1: -28.2, floors: 5, cust: 'common', fNames: { 1:'装卸/通道', 2:'夹层/公区', 3:'Raw WH · Gasket', 4:'FG WH · NPI', 5:'Office' } },
+    { id: '2#', x0: -70.5, x1: -14,  z0: -15.8, z1:  17.2, floors: 4, cust: 'B',      fNames: { 1:'Pack', 2:'CC', 3:'Harness F', 4:'Harness A' } },
+    { id: '3#', x0:   2.5, x1: 77.2, z0: -15.8, z1:  17.2, floors: 4, cust: 'A',      fNames: { 1:'Pack', 2:'CC', 3:'Harness F', 4:'Harness A' } },
+    { id: '4#', x0: -79.5, x1: -14,  z0:  27.3, z1:  60.4, floors: 4, cust: 'B',      fNames: { 1:'RMA',  2:'Leg', 3:'Leg', 4:'Array' } },
+    { id: '5#', x0:   2.5, x1: 77.2, z0:  27.3, z1:  60.4, floors: 4, cust: 'A',      fNames: { 1:'Vega', 2:'26AWG Leg', 3:'30/26AWG Leg', 4:'Array' } },
+    { id: '6#', x0: -88.5, x1: -14,  z0:  70.5, z1: 103.5, floors: 4, cust: 'B',      fNames: { 1:'Leg',  2:'Leg', 3:'Leg', 4:'Array' } },
+    { id: '7#', x0:   2.5, x1: 77.2, z0:  70.5, z1: 103.5, floors: 4, cust: 'A',      fNames: { 1:'EEPROM', 2:'26AWG Leg', 3:'30AWG Leg (×19)', 4:'Array' } },
+  ];
+  const BRIDGES = [
+    { x0: -14, x1: 2.5, z0: -6.2, z1: -0.4, fs: [2,3,4] },
+    { x0: -14, x1: 2.5, z0: 36.7, z1: 39.8, fs: [2,3,4] },
+    { x0: -14, x1: 2.5, z0: 79.8, z1: 83.0, fs: [2,3,4] },
+    { x0: 47.8, x1: 52.2, z0: -28.2, z1: -15.8, fs: [3] },
+    { x0: 59.1, x1: 62.1, z0:  17.2, z1:  27.3, fs: [2,3,4] },
+    { x0: 66.2, x1: 69.4, z0:  60.4, z1:  70.5, fs: [2,3,4] },
+    { x0: -63.8, x1: -60.8, z0: 17.2, z1: 27.3, fs: [2,3,4] },
+    { x0: -21.7, x1: -18.6, z0: 60.4, z1: 70.5, fs: [2,3,4] },
+  ];
+  const FLOOR_ROUTES = {
+    1: [
+      [[19,0],[13,13],[13,-6.8],[-5.75,-6.8],[-5.75,-27]],
+      [[38,34],[10,34],[10,45],[-5.75,45],[-5.75,4.6],[4.6,4.6],[4.6,15.8],[13,15.8],[13,-6.8],[-5.75,-6.8],[-5.75,-27]]
+    ],
+    2: [
+      [[71,57],[71,29],[73.4,29]],
+      [[41,101],[71,101],[71,72.5],[73.4,72.5]],
+      [[-47,33],[-74,33],[-77,30]]
+    ],
+    3: [
+      [[49.3,-60],[50,-14],[69.4,-14],[69.4,10.5],[60.6,10.5],[60.6,28.9],[22,28.9]],
+      [[60.6,28.9],[70,28.9],[70,57.8],[67.8,57.8],[67.8,76],[22,76]],
+      [[60.6,28.9],[7.9,28.9],[7.9,37.4],[-16.4,37.4],[-16.4,59.1],[-20.2,59.1],[-20.2,72.2],[-52,72.2]]
+    ],
+    4: [
+      [[70,100],[70,72.5],[67.8,72.5],[67.8,53],[71,53],[71,29],[60.6,29],[60.6,10.4],[70,10.4]],
+      [[-51,72],[-20.2,72],[-20.2,59],[-17.6,59],[-17.6,33.5],[-62.3,33.5],[-62.3,10.6],[-45,10.6]],
+      [[-5.75,-27],[-5.75,-31.4],[-28,-31.4]]
+    ]
+  };
+  const VISITORS = [
+    { name: '工程 · 7#1F',  x: 40, z: 88, f: 1, col: '#f59e0b', hex: 0xf59e0b },
+    { name: 'VIP团 · 5#2F', x: 46, z: 44, f: 2, col: '#22c55e', hex: 0x22c55e },
+    { name: '客户B · 4#2F', x: -45, z: 44, f: 2, col: '#38bdf8', hex: 0x38bdf8 },
+    { name: 'VIP团 · 7#3F', x: 54, z: 86, f: 3, col: '#22c55e', hex: 0x22c55e },
+    { name: '客户A · 5#3F', x: 42, z: 44, f: 3, col: '#38bdf8', hex: 0x38bdf8 },
+    { name: '客团B · 5#4F', x: 38, z: 48, f: 4, col: '#a78bfa', hex: 0xa78bfa },
+  ];
+
+  const CX = -5.0, CZ = 12.5, SC = 1 / 105;
+  const state = { mode: 'A', floor: '3', layer: 'layout', light: 'dark', liftB: false, selBld: null };
+  let texDirty = true;
+  let lastTexTime = -999;
+  const touchRipple = { active: false, u: 0.5, v: 0.5, t0: 0 };
+
+  const tblCanvas = document.createElement('canvas');
+  tblCanvas.width = 1024; tblCanvas.height = 1024;
+  const tctx = tblCanvas.getContext('2d');
+  const tblTex = new THREE.CanvasTexture(tblCanvas);
+  tblTex.encoding = THREE.sRGBEncoding; tblTex.anisotropy = 8;
+
+  const wallCanvas = document.createElement('canvas');
+  wallCanvas.width = 1024; wallCanvas.height = 576;
+  const wctx = wallCanvas.getContext('2d');
+  const wallTex = new THREE.CanvasTexture(wallCanvas);
+  wallTex.encoding = THREE.sRGBEncoding; wallTex.anisotropy = 8;
+
+  function drawTableTexture(t) {
+    const W = 1024, H = 1024;
+    const washed = ((state.mode === 'A' || state.mode === 'B') && state.light === 'bright');
+    const fl = state.floor === 'all' ? 0 : Number(state.floor);
+
+    tctx.fillStyle = washed ? '#3c485b' : '#08101d';
+    tctx.fillRect(0, 0, W, H);
+
+    // Subtle CAD grid
+    tctx.strokeStyle = washed ? 'rgba(148,163,184,0.12)' : 'rgba(56,189,248,0.08)';
+    tctx.lineWidth = 1;
+    for (let i = 0; i <= 1024; i += 64) {
+      tctx.beginPath(); tctx.moveTo(i, 0); tctx.lineTo(i, H); tctx.stroke();
+      tctx.beginPath(); tctx.moveTo(0, i); tctx.lineTo(W, i); tctx.stroke();
+    }
+    tctx.strokeStyle = washed ? 'rgba(148,163,184,0.3)' : 'rgba(59,130,246,0.45)';
+    tctx.lineWidth = 4; tctx.strokeRect(20, 20, W - 40, H - 40);
+
+    const toPx = (wx, wz) => [W / 2 + (wx - CX) * SC * (W / 2.0), H / 2 + (wz - CZ) * SC * (H / 2.0)];
+
+    // Floor-specific skybridges
+    for (const br of BRIDGES) {
+      const active = (fl === 0) || br.fs.includes(fl);
+      if (!active) continue;
+      const [x0, y0] = toPx(br.x0, br.z0), [x1, y1] = toPx(br.x1, br.z1);
+      tctx.fillStyle = state.layer === 'live' ? 'rgba(245,158,11,0.42)' : 'rgba(148,163,184,0.38)';
+      tctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    }
+
+    // Draw Buildings + Real Floor Interior Slice!
+    for (const b of BLD) {
+      const [x0, y0] = toPx(b.x0, b.z0), [x1, y1] = toPx(b.x1, b.z1);
+      const bw = x1 - x0, bh = y1 - y0;
+      const fname = fl ? b.fNames[fl] : '';
+      const inactive = (fl > 0 && (fname === '装卸/通道' || fname === '夹层/公区'));
+      const isSel = (state.selBld === b.id);
+
+      let fill = '#162844', stroke = '#60a5fa';
+      if (inactive) {
+        fill = 'rgba(30,41,59,0.28)'; stroke = 'rgba(100,116,139,0.35)';
+      } else if (state.layer === 'cust') {
+        if (b.cust === 'A') { fill = 'rgba(37,99,235,0.58)'; stroke = '#93c5fd'; }
+        else if (b.cust === 'B') { fill = 'rgba(13,148,136,0.55)'; stroke = '#5eead4'; }
+        else { fill = 'rgba(71,85,105,0.42)'; stroke = '#94a3b8'; }
+      } else if (state.layer === 'live') {
+        fill = 'rgba(22,34,54,0.68)'; stroke = 'rgba(148,163,184,0.4)';
+      } else if (b.id === '1#') {
+        fill = 'rgba(16,185,129,0.28)'; stroke = '#34d399';
+      }
+      tctx.fillStyle = fill; tctx.fillRect(x0, y0, bw, bh);
+      tctx.strokeStyle = isSel ? '#facc15' : stroke;
+      tctx.lineWidth = isSel ? 5.5 : (inactive ? 1.4 : 2.5);
+      tctx.strokeRect(x0, y0, bw, bh);
+      if (isSel) {
+        tctx.fillStyle = 'rgba(250,204,21,0.14)';
+        tctx.fillRect(x0, y0, bw, bh);
+      }
+
+      // Draw Floor-Specific Interior Lines / Racks when Sliced (1F / 2F / 3F / 4F)!
+      if (fl > 0 && !inactive) {
+        const isLeg = fname.includes('Leg');
+        const isWh  = fname.includes('WH');
+        const isArr = fname.includes('Array');
+        if (isLeg) {
+          // 19 realistic vertical Leg lines with tiny colored heads (orange/cyan)
+          const nLines = (b.id === '5#' || b.id === '7#') ? 16 : 12;
+          for (let k = 0; k < nLines; k++) {
+            const lx = x0 + 12 + k * ((bw - 24) / nLines);
+            tctx.fillStyle = state.layer === 'live' ? 'rgba(148,163,184,0.2)' : 'rgba(147,197,253,0.42)';
+            tctx.fillRect(lx, y0 + 22, 6, bh - 38);
+            // Tiny SI south tip accent
+            tctx.fillStyle = '#3b82f6';
+            tctx.fillRect(lx - 1, y1 - 20, 8, 5);
+          }
+        } else if (isWh) {
+          // 7 AS/RS vertical rack aisles
+          for (let k = 0; k < 10; k++) {
+            const rx = x0 + 24 + k * ((bw - 110) / 10);
+            tctx.fillStyle = 'rgba(52,211,153,0.34)';
+            tctx.fillRect(rx, y0 + 18, 12, bh - 36);
+          }
+        } else if (isArr) {
+          // Horizontal Array cells
+          for (let r = 0; r < 4; r++) {
+            const ry = y0 + 16 + r * ((bh - 32) / 4);
+            tctx.fillStyle = 'rgba(167,139,250,0.32)';
+            tctx.fillRect(x0 + 14, ry, bw - 28, 14);
+          }
+        } else {
+          // General floor equipment blocks (Harness / CC / Pack / EEPROM / Vega / RMA)
+          for (let k = 0; k < 5; k++) {
+            const bx = x0 + 14 + k * ((bw - 28) / 5);
+            tctx.fillStyle = 'rgba(148,163,184,0.24)';
+            tctx.fillRect(bx, y0 + 18, (bw - 48) / 5, bh - 36);
+          }
+        }
+      }
+
+      // Labels (always show 1# utility floor label subtly too)
+      tctx.fillStyle = inactive ? 'rgba(148,163,184,0.55)' : (washed ? 'rgba(241,245,249,0.72)' : '#f8fafc');
+      tctx.textAlign = 'center'; tctx.textBaseline = 'middle';
+      tctx.font = 'bold 22px "PingFang SC", sans-serif';
+      const mainLbl = state.layer === 'cust'
+        ? (b.cust === 'A' ? b.id + ' 客户A' : (b.cust === 'B' ? b.id + ' 客户B' : b.id + ' 公共仓'))
+        : b.id;
+      tctx.fillText(mainLbl, x0 + bw / 2, y0 + bh / 2 - (fl ? 12 : 0));
+      if (fl) {
+        tctx.fillStyle = inactive ? 'rgba(148,163,184,0.48)' : (washed ? 'rgba(226,232,240,0.65)' : '#93c5fd');
+        tctx.font = '600 15px "PingFang SC", sans-serif';
+        tctx.fillText(fl + 'F · ' + fname, x0 + bw / 2, y0 + bh / 2 + 14);
+      }
+    }
+
+    // Active floor AGV Routes & Moving Carts
+    if (state.layer === 'live' || state.layer === 'layout') {
+      const rList = fl ? (FLOOR_ROUTES[fl] || []) : FLOOR_ROUTES[3];
+      tctx.save(); tctx.lineCap = 'round'; tctx.lineJoin = 'round';
+      rList.forEach((rt, ri) => {
+        const pts = rt.map(p => toPx(p[0], p[1]));
+        tctx.strokeStyle = state.layer === 'live' ? '#f59e0b' : 'rgba(245,158,11,0.58)';
+        tctx.lineWidth = state.layer === 'live' ? 6.5 : 3.5;
+        tctx.beginPath();
+        pts.forEach((p, i) => i === 0 ? tctx.moveTo(p[0], p[1]) : tctx.lineTo(p[0], p[1]));
+        tctx.stroke();
+
+        let total = 0; const segs = [];
+        for (let i = 0; i < pts.length - 1; i++) {
+          const d = Math.hypot(pts[i+1][0]-pts[i][0], pts[i+1][1]-pts[i][1]);
+          segs.push([pts[i], pts[i+1], d]); total += d;
+        }
+        for (let k = 0; k < 2; k++) {
+          let dist = (((t * 0.22 + k * 0.5 + ri * 0.21) % 1) * total);
+          for (const [a, b, d] of segs) {
+            if (dist <= d) {
+              const f = d > 0 ? dist / d : 0;
+              tctx.fillStyle = '#ffffff';
+              tctx.beginPath(); tctx.arc(a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f, state.layer === 'live' ? 6.5 : 4.5, 0, Math.PI*2); tctx.fill();
+              break;
+            }
+            dist -= d;
+          }
+        }
+      });
+      tctx.restore();
+    }
+
+    // Live Visitor BLE Pins (filtered to current floor if sliced!)
+    if (state.layer === 'live') {
+      VISITORS.forEach((v, vi) => {
+        if (fl > 0 && v.f !== fl) return;
+        const [px, py] = toPx(v.x + Math.sin(t * 0.7 + vi * 2) * 3, v.z);
+        const pulse = (t * 1.1 + vi * 0.35) % 1;
+        tctx.strokeStyle = v.col; tctx.globalAlpha = (1 - pulse) * 0.85; tctx.lineWidth = 3;
+        tctx.beginPath(); tctx.arc(px, py, 10 + pulse * 26, 0, Math.PI * 2); tctx.stroke();
+        tctx.globalAlpha = 1;
+        tctx.fillStyle = v.col; tctx.beginPath(); tctx.arc(px, py, 9, 0, Math.PI * 2); tctx.fill();
+        tctx.strokeStyle = '#fff'; tctx.lineWidth = 2; tctx.stroke();
+        tctx.fillStyle = 'rgba(15,23,42,0.9)'; tctx.fillRect(px + 13, py - 14, 128, 28);
+        tctx.fillStyle = '#f8fafc'; tctx.font = '600 14px "PingFang SC", sans-serif';
+        tctx.textAlign = 'left'; tctx.textBaseline = 'middle';
+        tctx.fillText(v.name, px + 20, py);
+      });
+    }
+
+    // Top-left slice indicator inside tabletop
+    tctx.fillStyle = washed ? 'rgba(241,245,249,0.7)' : '#38bdf8';
+    tctx.font = 'bold 20px "PingFang SC", sans-serif';
+    tctx.textAlign = 'left'; tctx.textBaseline = 'top';
+    const selTag = state.selBld ? ('  ·  已聚焦 ' + state.selBld + '（墙屏同步）') : '';
+    tctx.fillText((fl ? ('当前切片：全厂 ' + fl + 'F 内部平面') : '全厂外观总览（1#–7# · 1F–5F）') + selTag, 36, 32);
+
+    // Scheme C touch ripple feedback on tabletop tap
+    if (state.mode === 'C' && touchRipple.active) {
+      const dt = t - touchRipple.t0;
+      if (dt < 0.75) {
+        const p = dt / 0.75;
+        tctx.save();
+        tctx.strokeStyle = '#38bdf8';
+        tctx.globalAlpha = (1 - p) * 0.9;
+        tctx.lineWidth = 4;
+        tctx.beginPath();
+        tctx.arc(touchRipple.u * W, (1 - touchRipple.v) * H, 12 + p * 68, 0, Math.PI * 2);
+        tctx.stroke();
+        tctx.restore();
+      } else {
+        touchRipple.active = false;
+      }
+    }
+
+    if (washed) {
+      tctx.fillStyle = 'rgba(218, 226, 238, 0.44)';
+      tctx.fillRect(0, 0, W, H);
+    }
+    if (state.mode === 'C') {
+      tctx.fillStyle = '#05080f';
+      tctx.fillRect(W / 2 - 2.5, 0, 5, H);
+      tctx.fillRect(0, H / 2 - 2.5, W, 5);
+    }
+    tblTex.needsUpdate = true;
+  }
+
+  function drawWallScreen(t) {
+    const W = 1024, H = 576;
+    const fl = state.floor === 'all' ? 3 : Number(state.floor);
+    const focusB = BLD.find(b => b.id === state.selBld) || BLD.find(b => b.id === '7#');
+    wctx.fillStyle = '#0a1222'; wctx.fillRect(0, 0, W, H);
+    wctx.strokeStyle = state.selBld ? '#facc15' : '#1e3a5f'; wctx.lineWidth = 3; wctx.strokeRect(12, 12, W - 24, H - 24);
+
+    wctx.fillStyle = state.selBld ? '#fde047' : '#60a5fa';
+    wctx.font = 'bold 19px "PingFang SC", sans-serif';
+    wctx.textAlign = 'left'; wctx.textBaseline = 'top';
+    const topBanner = state.selBld
+      ? ('墙屏实时联动 · 已选中 ' + focusB.id + '（' + fl + 'F · ' + (focusB.fNames[fl] || '屋顶') + '）')
+      : ('墙面立面大屏联动 · 多层 3D 爆炸视图（点击沙盘任意楼栋可单独联动）');
+    wctx.fillText(topBanner, 34, 28);
+
+    // Left: Interactive Exploded Stack of Focused Building!
+    wctx.fillStyle = '#111c33'; wctx.fillRect(34, 72, 460, 464);
+    wctx.strokeStyle = 'rgba(96,165,250,0.3)'; wctx.lineWidth = 1.5; wctx.strokeRect(34, 72, 460, 464);
+    wctx.fillStyle = '#f8fafc'; wctx.font = 'bold 18px "PingFang SC", sans-serif';
+    wctx.fillText(focusB.id + ' 立体分层透视（高亮 ' + fl + 'F）', 54, 92);
+
+    const nF = focusB.floors;
+    const stepY = nF === 5 ? 74 : 92;
+    const startY = nF === 5 ? 492 : 485;
+    for (let f = 1; f <= nF; f++) {
+      const y = startY - (f - 1) * stepY;
+      const sel = (state.floor === 'all' ? f === 3 : f === fl);
+      wctx.fillStyle = sel ? 'rgba(37,99,235,0.58)' : 'rgba(51,65,85,0.32)';
+      wctx.beginPath();
+      wctx.moveTo(118, y); wctx.lineTo(282, y - 30); wctx.lineTo(446, y); wctx.lineTo(282, y + 30); wctx.closePath();
+      wctx.fill();
+      wctx.strokeStyle = sel ? '#60a5fa' : '#475569'; wctx.lineWidth = sel ? 3 : 1.2; wctx.stroke();
+      wctx.fillStyle = sel ? '#ffffff' : '#94a3b8'; wctx.font = (sel ? 'bold ' : '') + '16px sans-serif';
+      wctx.fillText(f + 'F', 62, y - 8);
+      wctx.fillStyle = sel ? '#fde68a' : '#94a3b8';
+      wctx.font = (sel ? 'bold ' : '') + '14px "PingFang SC", sans-serif';
+      wctx.textAlign = 'center';
+      wctx.fillText(focusB.fNames[f] || '', 282, y - 6);
+      wctx.textAlign = 'left';
+    }
+
+    // Right Panel adapts dynamically to Layer (layout / cust / live)!
+    wctx.fillStyle = '#111c33'; wctx.fillRect(516, 72, 474, 464);
+    wctx.strokeStyle = 'rgba(96,165,250,0.3)'; wctx.lineWidth = 1.5; wctx.strokeRect(516, 72, 474, 464);
+
+    if (state.layer === 'cust') {
+      wctx.fillStyle = '#f8fafc'; wctx.font = 'bold 18px "PingFang SC", sans-serif';
+      wctx.fillText('客户分区与专属产能总览', 538, 92);
+      const cards = [
+        ['客户 A 专属区（3# · 5# · 7#）', 'Leg 30/26AWG · Array · EEPROM · Pack', '#2563eb', 0.56],
+        ['客户 B 专属区（2# · 4# · 6#）', 'Leg · Array · CC · Harness · RMA', '#0d9488', 0.34],
+        ['共享物流中心（1# 3F–4F）', '原材立库 + 1,296 成品立库货位', '#475569', 0.10],
+      ];
+      cards.forEach(([title, desc, col, pct], i) => {
+        const y = 138 + i * 116;
+        wctx.fillStyle = 'rgba(30,41,59,0.82)'; wctx.fillRect(538, y, 430, 96);
+        wctx.fillStyle = col; wctx.fillRect(538, y, 8, 96);
+        wctx.fillStyle = '#f8fafc'; wctx.font = 'bold 16px "PingFang SC", sans-serif';
+        wctx.fillText(title, 560, y + 16);
+        wctx.fillStyle = '#94a3b8'; wctx.font = '13.5px "PingFang SC", sans-serif';
+        wctx.fillText(desc, 560, y + 44);
+        wctx.fillStyle = '#1e293b'; wctx.fillRect(560, y + 70, 386, 10);
+        wctx.fillStyle = col; wctx.fillRect(560, y + 70, 386 * pct, 10);
+      });
+    } else if (state.layer === 'live') {
+      wctx.fillStyle = '#f8fafc'; wctx.font = 'bold 18px "PingFang SC", sans-serif';
+      wctx.fillText(fl + 'F AGV 实时调度 & BLE 接待定位', 538, 92);
+      const visNow = VISITORS.filter(v => state.floor === 'all' || v.f === fl);
+      wctx.fillStyle = 'rgba(245,158,11,0.16)'; wctx.fillRect(538, 134, 430, 62);
+      wctx.strokeStyle = '#f59e0b'; wctx.strokeRect(538, 134, 430, 62);
+      wctx.fillStyle = '#fcd34d'; wctx.font = 'bold 15px "PingFang SC", sans-serif';
+      wctx.fillText('在线 AGV 运行中：' + (FLOOR_ROUTES[fl] ? FLOOR_ROUTES[fl].length * 2 : 6) + ' 台  ·  跨栋连廊畅通', 556, 155);
+      wctx.fillStyle = '#94a3b8'; wctx.font = '600 14px "PingFang SC", sans-serif';
+      wctx.fillText('当前楼层蓝牙定位分组（2–3m 精度）', 538, 218);
+      visNow.slice(0, 4).forEach((v, i) => {
+        const y = 248 + i * 66;
+        wctx.fillStyle = 'rgba(30,41,59,0.85)'; wctx.fillRect(538, y, 430, 54);
+        wctx.fillStyle = v.col; wctx.beginPath(); wctx.arc(562, y + 27, 8, 0, Math.PI * 2); wctx.fill();
+        wctx.fillStyle = '#f8fafc'; wctx.font = 'bold 15px "PingFang SC", sans-serif';
+        wctx.fillText(v.name, 582, y + 18);
+        wctx.fillStyle = '#34d399'; wctx.font = '13px "PingFang SC", sans-serif';
+        wctx.fillText('● 在线定位正常', 858, y + 19);
+      });
+    } else {
+      wctx.fillStyle = '#f8fafc'; wctx.font = 'bold 18px "PingFang SC", sans-serif';
+      wctx.fillText(focusB.id + ' ' + fl + 'F · ' + (focusB.fNames[fl] || '工艺段') + ' 标杆线透视', 538, 92);
+
+      const bldNotes = {
+        '1#': ['1# 3F 原材仓 → 3F 连廊 AGV 直供 5#/7# Leg', '1# 4F 成品仓（1,296 立库货位 · 全自动出入库）'],
+        '5#': ['5# 2F 19 条 26AWG Leg · 3F 30/26AWG 混线', '5# 4F Array 标杆线（机台内部高速实景流）'],
+        '7#': ['7# 1F EEPROM 标杆线 · 2F 19 条 26AWG Leg', '7# 3F L72 30AWG 标杆线（SI下线 + 激光实拍）'],
+      };
+      const notes = bldNotes[focusB.id] || [
+        focusB.id + ' ' + fl + 'F：' + (focusB.fNames[fl] || '主力生产区') + '（点击任意工站可语音播报）',
+        '支持 2F/3F/4F 跨栋连廊 AGV 自动供料与下线转运'
+      ];
+      notes.forEach((txt, i) => {
+        wctx.fillStyle = 'rgba(30,41,59,0.8)'; wctx.fillRect(538, 138 + i * 74, 430, 58);
+        wctx.fillStyle = '#e2e8f0'; wctx.font = '500 15px "PingFang SC", sans-serif';
+        wctx.fillText('•  ' + txt, 554, 158 + i * 74);
+      });
+
+      // Dual-screen preview box inside wall display
+      wctx.fillStyle = '#0f172a'; wctx.fillRect(538, 306, 206, 204);
+      wctx.strokeStyle = '#38bdf8'; wctx.strokeRect(538, 306, 206, 204);
+      wctx.fillStyle = '#93c5fd'; wctx.font = '600 14px "PingFang SC", sans-serif';
+      wctx.fillText('左：3D 模组图文语音', 556, 322);
+      wctx.fillStyle = '#1e3a5f'; wctx.fillRect(558, 356, 166, 92);
+      wctx.fillStyle = '#cbd5e1'; wctx.font = '13px "PingFang SC", sans-serif';
+      wctx.fillText('点击任意工站自动播报', 566, 466);
+
+      wctx.fillStyle = '#0f172a'; wctx.fillRect(762, 306, 206, 204);
+      wctx.strokeStyle = '#f59e0b'; wctx.strokeRect(762, 306, 206, 204);
+      wctx.fillStyle = '#fcd34d'; wctx.font = '600 14px "PingFang SC", sans-serif';
+      wctx.fillText('右：机台内部实景流', 782, 322);
+      wctx.fillStyle = '#1f2937'; wctx.fillRect(782, 356, 166, 92);
+      const lx = 800 + ((t * 45) % 130);
+      wctx.strokeStyle = '#ef4444'; wctx.lineWidth = 2;
+      wctx.beginPath(); wctx.moveTo(lx, 362); wctx.lineTo(lx, 442); wctx.stroke();
+      wctx.fillStyle = '#cbd5e1'; wctx.font = '13px "PingFang SC", sans-serif';
+      wctx.fillText('实时拍摄激光/线处理', 794, 466);
+    }
+
+    wallTex.needsUpdate = true;
+  }
+
+  /* =====================================================================
+     3D Exhibition Room (6.6m x 6.0m x 3.4m) + Human Scale Visitors
+     ===================================================================== */
+  const roomGrp = new THREE.Group();
+  scene.add(roomGrp);
+  const floorMat = new THREE.MeshStandardMaterial({ color: 0x1e2533, roughness: 0.72, metalness: 0.12 });
+  const wallMat  = new THREE.MeshStandardMaterial({ color: 0x161e2e, roughness: 0.85, metalness: 0.05 });
+
+  const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 6.0), floorMat);
+  floorMesh.rotation.x = -Math.PI / 2; floorMesh.receiveShadow = true; roomGrp.add(floorMesh);
+  const fGrid = new THREE.GridHelper(6.0, 12, 0x334155, 0x1e293b); fGrid.position.y = 0.003; roomGrp.add(fGrid);
+
+  // Subtle 2.0m x 2.0m floor scale caliper markings around the 4m^2 pedestal
+  const calMat = new THREE.LineBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.45 });
+  const calPts = [
+    new THREE.Vector3(-1.04, 0.006, 1.24), new THREE.Vector3(1.04, 0.006, 1.24),
+    new THREE.Vector3(-1.04, 0.006, 1.16), new THREE.Vector3(-1.04, 0.006, 1.32),
+    new THREE.Vector3( 1.04, 0.006, 1.16), new THREE.Vector3( 1.04, 0.006, 1.32),
+    new THREE.Vector3( 1.24, 0.006,-1.04), new THREE.Vector3( 1.24, 0.006, 1.04),
+    new THREE.Vector3( 1.16, 0.006,-1.04), new THREE.Vector3( 1.32, 0.006,-1.04),
+    new THREE.Vector3( 1.16, 0.006, 1.04), new THREE.Vector3( 1.32, 0.006, 1.04),
+  ];
+  roomGrp.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(calPts), calMat));
+
+  const backWall = new THREE.Mesh(new THREE.BoxGeometry(6.6, 3.4, 0.12), wallMat);
+  backWall.position.set(0, 1.7, -3.06); backWall.receiveShadow = true; roomGrp.add(backWall);
+  const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.4, 6.0), wallMat);
+  leftWall.position.set(-3.36, 1.7, 0); leftWall.receiveShadow = true; roomGrp.add(leftWall);
+
+  const winGlass = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.6), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
+  winGlass.rotation.y = Math.PI / 2; winGlass.position.set(-3.29, 1.85, 0.2); roomGrp.add(winGlass);
+  const winFrame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(0.04, 1.64, 2.64)), new THREE.LineBasicMaterial({ color: 0x475569 }));
+  winFrame.position.set(-3.29, 1.85, 0.2); roomGrp.add(winFrame);
+
+  // 98" Wall Display
+  const wallBezel = new THREE.Mesh(new THREE.BoxGeometry(2.30, 1.32, 0.06), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.6 }));
+  wallBezel.position.set(0, 1.88, -2.96); roomGrp.add(wallBezel);
+  const wallScreen = new THREE.Mesh(new THREE.PlaneGeometry(2.20, 1.24), new THREE.MeshBasicMaterial({ map: wallTex }));
+  wallScreen.position.set(0, 1.88, -2.925); roomGrp.add(wallScreen);
+
+  function makePerson(x, z, yaw, hasIpad) {
+    const g = new THREE.Group();
+    const mB = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
+    const mH = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.6 });
+    for (const lx of [-0.09, 0.09]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.85, 10), mB);
+      leg.position.set(lx, 0.425, 0); leg.castShadow = true; g.add(leg);
+    }
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.62, 12), mB);
+    torso.position.y = 1.15; torso.castShadow = true; g.add(torso);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), mH);
+    head.position.y = 1.62; head.castShadow = true; g.add(head);
+    if (hasIpad) {
+      const ipad = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.015, 0.17), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+      ipad.position.set(0, 1.12, 0.32); ipad.rotation.x = 0.55; g.add(ipad);
+    }
+    g.position.set(x, 0, z); g.rotation.y = yaw; return g;
+  }
+  roomGrp.add(makePerson(0.15, 1.52, Math.PI, true));
+  roomGrp.add(makePerson(1.52, 0.25, -Math.PI / 2, false));
+  roomGrp.add(makePerson(-1.48, 0.45, Math.PI / 2, false));
+
+  /* Common 4m^2 Pedestal */
+  const pedGrp = new THREE.Group(); scene.add(pedGrp);
+  const pedBase = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.66, 1.76), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.35 }));
+  pedBase.position.y = 0.33; pedBase.castShadow = true; pedBase.receiveShadow = true; pedGrp.add(pedBase);
+  const ledRing = new THREE.Mesh(new THREE.BoxGeometry(1.79, 0.02, 1.79), new THREE.MeshBasicMaterial({ color: 0x3b82f6 }));
+  ledRing.position.y = 0.04; pedGrp.add(ledRing);
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(2.08, 0.10, 2.08), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.35, metalness: 0.55 }));
+  rim.position.y = 0.71; rim.castShadow = true; rim.receiveShadow = true; pedGrp.add(rim);
+
+  function makeProjector(x, y, z, aimX, aimZ) {
+    const pg = new THREE.Group();
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 3.40 - y, 10), new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7, roughness: 0.3 }));
+    pole.position.set(x, (3.40 + y) / 2, z); pg.add(pole);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.15, 0.36), new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.35 }));
+    body.position.set(x, y, z); pg.add(body);
+    const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.055, 0.06, 16), new THREE.MeshBasicMaterial({ color: 0x93c5fd }));
+    lens.position.set(x, y - 0.08, z); pg.add(lens);
+    const coneGeo = new THREE.CylinderGeometry(0.06, 1.38, y - 0.76, 4, 1, true);
+    coneGeo.rotateY(Math.PI / 4);
+    const cone = new THREE.Mesh(coneGeo, new THREE.MeshBasicMaterial({
+      color: 0x60a5fa, transparent: true, opacity: 0.075, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending
+    }));
+    cone.position.set((x + aimX) / 2, (y + 0.76) / 2, (z + aimZ) / 2);
+    cone.userData.isBeam = true; pg.add(cone);
+    return pg;
+  }
+
+  /* SCHEME A: Flat Laser Projection */
+  const grpA = new THREE.Group(); scene.add(grpA);
+  const surfA = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.0), new THREE.MeshBasicMaterial({ map: tblTex }));
+  surfA.rotation.x = -Math.PI / 2; surfA.position.y = 0.762; grpA.add(surfA);
+  grpA.add(makeProjector(0, 2.96, 0, 0, 0));
+
+  /* SCHEME B: Multi-Story 3D White Scale Model + Dual Projectors
+     Supports:
+     1) 3D projected AGV routes & moving shuttles + 3D pulsing BLE visitor beacons on roofs/bridges
+     2) Real stacked 1F-5F white floor slabs with optional motorized upper-floor lift (exposing 2F/3F projected interior!) */
+  const grpB = new THREE.Group(); scene.add(grpB);
+  const baseB = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.0), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 }));
+  baseB.rotation.x = -Math.PI / 2; baseB.position.y = 0.762; baseB.receiveShadow = true; grpB.add(baseB);
+  const floorProjB = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.0), new THREE.MeshBasicMaterial({ map: tblTex, transparent: true, opacity: 0.55 }));
+  floorProjB.rotation.x = -Math.PI / 2; floorProjB.position.y = 0.764; grpB.add(floorProjB);
+
+  const FH = 7 * SC * 1.15;
+  const slabsB = []; // { grp, box, topProj, band, b, f, baseY, curLift, targetLift }
+  for (const b of BLD) {
+    const w = (b.x1 - b.x0) * SC, d = (b.z1 - b.z0) * SC;
+    const cx = ((b.x0 + b.x1) / 2 - CX) * SC, cz = ((b.z0 + b.z1) / 2 - CZ) * SC;
+    const xMin = (b.x0 - CX) * SC, xMax = (b.x1 - CX) * SC;
+    const zMin = (b.z0 - CZ) * SC, zMax = (b.z1 - CZ) * SC;
+    const u0 = (xMin + 1) / 2, u1 = (xMax + 1) / 2;
+    const vTop = 1 - (zMin + 1) / 2, vBot = 1 - (zMax + 1) / 2;
+
+    for (let f = 1; f <= b.floors; f++) {
+      const sg = new THREE.Group();
+      const baseY = 0.764 + (f - 0.5) * FH;
+      sg.position.set(cx, baseY, cz);
+
+      const mat = new THREE.MeshStandardMaterial({
+        color: 0xc2ccd8, roughness: 0.70, metalness: 0.05,
+        emissive: 0x000000, emissiveIntensity: 0.18, transparent: true, opacity: 1.0
+      });
+      const boxGeo = new THREE.BoxGeometry(w, FH - 0.0035, d);
+      const box = new THREE.Mesh(boxGeo, mat);
+      box.castShadow = true; box.receiveShadow = true;
+      box.userData.bld = b;
+      sg.add(box);
+
+      const edges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(boxGeo),
+        new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.45 })
+      );
+      sg.add(edges);
+
+      // UV-aligned top projection plane so both closed roofs AND exposed sliced floors display crisp tblTex!
+      const pGeo = new THREE.PlaneGeometry(w - 0.003, d - 0.003);
+      const uvAttr = pGeo.attributes.uv;
+      uvAttr.setXY(0, u0, vTop);
+      uvAttr.setXY(1, u1, vTop);
+      uvAttr.setXY(2, u0, vBot);
+      uvAttr.setXY(3, u1, vBot);
+      uvAttr.needsUpdate = true;
+      const topProj = new THREE.Mesh(pGeo, new THREE.MeshBasicMaterial({ map: tblTex, transparent: true, opacity: 0.92 }));
+      topProj.rotation.x = -Math.PI / 2;
+      topProj.position.y = (FH - 0.0035) / 2 + 0.0012;
+      sg.add(topProj);
+
+      // Exterior floor highlight band (visible when closed & floor sliced)
+      const band = new THREE.Mesh(
+        new THREE.BoxGeometry(w + 0.008, FH * 0.80, d + 0.008),
+        new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.82 })
+      );
+      band.visible = false;
+      sg.add(band);
+
+      grpB.add(sg);
+      slabsB.push({ grp: sg, box, edges, topProj, band, b, f, baseY, curLift: 0, targetLift: 0 });
+    }
+  }
+
+  // Per-floor 3D skybridges on Scheme B
+  const bridgesB = [];
+  for (const br of BRIDGES) {
+    const w = (br.x1 - br.x0) * SC, d = (br.z1 - br.z0) * SC;
+    const cx = ((br.x0 + br.x1) / 2 - CX) * SC, cz = ((br.z0 + br.z1) / 2 - CZ) * SC;
+    for (const f of br.fs) {
+      const baseY = 0.764 + (f - 0.5) * FH;
+      const mat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.5, emissive: 0x1d4ed8, emissiveIntensity: 0.2, transparent: true, opacity: 1 });
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, FH * 0.42, d), mat);
+      m.position.set(cx, baseY, cz);
+      grpB.add(m);
+      bridgesB.push({ mesh: m, f, baseY, curLift: 0, targetLift: 0 });
+    }
+  }
+
+  // 3D Glowing AGV Routes + Animated Shuttles on Scheme B (per floor, with 1# 5F roof step!)
+  const agvFloorGrpsB = {};
+  const agvCarsB = [];
+  const agvSegsB = [];
+  const agvSegMatsB = [];
+  const B1_SOUTH_Z = (-28.2 - CZ) * SC;
+  for (const fKey of [1, 2, 3, 4]) {
+    const fg = new THREE.Group();
+    grpB.add(fg);
+    agvFloorGrpsB[fKey] = fg;
+    (FLOOR_ROUTES[fKey] || []).forEach((rt, ri) => {
+      const pts = rt.map(p => [(p[0] - CX) * SC, (p[1] - CZ) * SC]);
+      const segs = []; let total = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const dx = pts[i+1][0] - pts[i][0], dz = pts[i+1][1] - pts[i][1];
+        const len = Math.hypot(dx, dz);
+        if (len < 0.001) continue;
+        const sMat = new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.92 });
+        agvSegMatsB.push(sMat);
+        const seg = new THREE.Mesh(new THREE.BoxGeometry(len + 0.012, 0.008, 0.014), sMat);
+        const mx = (pts[i][0] + pts[i+1][0]) / 2, mz = (pts[i][1] + pts[i+1][1]) / 2;
+        seg.position.set(mx, 0, mz);
+        seg.rotation.y = -Math.atan2(dz, dx);
+        fg.add(seg);
+        agvSegsB.push({ mesh: seg, onB1: mz < B1_SOUTH_Z });
+        segs.push([pts[i], pts[i+1], len, -Math.atan2(dz, dx)]);
+        total += len;
+      }
+      for (let k = 0; k < 2; k++) {
+        const car = new THREE.Mesh(
+          new THREE.BoxGeometry(0.032, 0.016, 0.020),
+          new THREE.MeshBasicMaterial({ color: 0xffffff })
+        );
+        const halo = new THREE.Mesh(
+          new THREE.BoxGeometry(0.040, 0.010, 0.028),
+          new THREE.MeshBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.7 })
+        );
+        car.add(halo);
+        fg.add(car);
+        agvCarsB.push({ f: fKey, mesh: car, segs, total, offset: k * 0.5 + ri * 0.21 });
+      }
+    });
+  }
+
+  // 3D Glowing BLE Visitor Beacon Pins + Sprite Labels on Scheme B
+  function makeTagSprite(text, col) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+    const x = c.getContext('2d');
+    x.fillStyle = 'rgba(15,23,42,0.92)';
+    x.fillRect(6, 8, 244, 48);
+    x.strokeStyle = col; x.lineWidth = 4; x.strokeRect(6, 8, 244, 48);
+    x.fillStyle = '#f8fafc'; x.font = 'bold 26px "PingFang SC", sans-serif';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(text, 128, 33);
+    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+    sp.scale.set(0.32, 0.08, 1);
+    return sp;
+  }
+  const blePinsB = [];
+  VISITORS.forEach((v, vi) => {
+    const pg = new THREE.Group();
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.005, 0.005, 0.14, 10),
+      new THREE.MeshBasicMaterial({ color: v.hex, transparent: true, opacity: 0.85 })
+    );
+    beam.position.y = 0.07; pg.add(beam);
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.022, 14, 12), new THREE.MeshBasicMaterial({ color: v.hex }));
+    dot.position.y = 0.14; pg.add(dot);
+    const ring = new THREE.Mesh(
+      new THREE.RingGeometry(0.022, 0.036, 24),
+      new THREE.MeshBasicMaterial({ color: v.hex, side: THREE.DoubleSide, transparent: true, opacity: 0.85 })
+    );
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.006; pg.add(ring);
+    const lbl = makeTagSprite(v.name, v.col);
+    lbl.position.y = 0.21; pg.add(lbl);
+    grpB.add(pg);
+    blePinsB.push({ grp: pg, ring, v, vi });
+  });
+
+  grpB.add(makeProjector(-0.78, 2.98, -0.78, 0, 0));
+  grpB.add(makeProjector( 0.78, 2.98,  0.78, 0, 0));
+
+  /* SCHEME C: 2x2 Industrial Touch LCD Table */
+  const grpC = new THREE.Group(); scene.add(grpC);
+  const surfC = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.0), new THREE.MeshBasicMaterial({ map: tblTex }));
+  surfC.rotation.x = -Math.PI / 2; surfC.position.y = 0.763; grpC.add(surfC);
+  const sheen = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.08, metalness: 0.2, transparent: true, opacity: 0.08 }));
+  sheen.rotation.x = -Math.PI / 2; sheen.position.y = 0.766; grpC.add(sheen);
+
+  /* Lights */
+  const ambLight = new THREE.AmbientLight(0xdbeafe, 0.36); scene.add(ambLight);
+  const spotMain = new THREE.SpotLight(0xe0f2fe, 1.2, 12, Math.PI / 3.4, 0.6);
+  spotMain.position.set(0, 3.2, 0.4); spotMain.castShadow = true; scene.add(spotMain);
+  const roomL1 = new THREE.DirectionalLight(0xfff7ed, 0); roomL1.position.set(-3, 3.3, 2); scene.add(roomL1);
+  const roomL2 = new THREE.DirectionalLight(0xffffff, 0); roomL2.position.set(3, 3.3, -1); scene.add(roomL2);
+
+  const SPECS = {
+    A: {
+      title: '方案 A · 平面激光投影', badge: '暗厅首选', badgeClass: 'green',
+      kv: [
+        ['透视', '直切 1F–4F + 墙屏联动'],
+        ['房间', '净高 ≥3.2m · 全遮光'],
+        ['预算', '8–14 万 · 2–3 周'],
+      ]
+    },
+    B: {
+      title: '方案 B · 实体白模融合', badge: '看不透下层', badgeClass: 'amber',
+      kv: [
+        ['透视', '屋顶遮挡 · 靠墙屏或升降'],
+        ['房间', '净高 ≥3.5m · 严格暗厅'],
+        ['预算', '20–40 万 · 4–6 周'],
+      ]
+    },
+    C: {
+      title: '方案 C · 4㎡ 触控拼接桌', badge: '不挑房间', badgeClass: '',
+      kv: [
+        ['透视', '直切 1F–4F + 桌面触控'],
+        ['房间', '无遮光/层高要求'],
+        ['预算', '6–12 万 · 十字 2–3mm 缝'],
+      ]
+    }
+  };
+
+  function syncScene() {
+    grpA.visible = (state.mode === 'A');
+    grpB.visible = (state.mode === 'B');
+    grpC.visible = (state.mode === 'C');
+
+    const isBright = (state.light === 'bright');
+    const fl = state.floor === 'all' ? 0 : Number(state.floor);
+    if (fl === 0 || fl === 4) state.liftB = false;
+    const lifted = (state.mode === 'B' && fl >= 1 && fl <= 3 && state.liftB);
+
+    scene.background.setHex(isBright ? 0xdbe4f0 : 0x0b1220);
+    floorMat.color.setHex(isBright ? 0xcbd5e1 : 0x1e2533);
+    wallMat.color.setHex(isBright ? 0xe2e8f0 : 0x161e2e);
+    winGlass.material.color.setHex(isBright ? 0xf8fafc : 0x0f172a);
+    ambLight.intensity = isBright ? 1.15 : 0.34;
+    roomL1.intensity = isBright ? 0.95 : 0.0;
+    roomL2.intensity = isBright ? 0.55 : 0.0;
+    spotMain.intensity = isBright ? 0.30 : 1.15;
+
+    scene.traverse(obj => {
+      if (obj.userData && obj.userData.isBeam) obj.material.opacity = isBright ? 0.025 : 0.08;
+    });
+
+    // Scheme B: stacked floor slabs, exterior band vs motorized lift + 3D AGV/BLE!
+    for (const s of slabsB) {
+      const { b, f, box, edges, topProj, band } = s;
+      const isUpper = lifted && f > fl;
+      s.targetLift = isUpper ? 0.36 : 0;
+
+      const emBase = isBright ? 0.06 : 0.22;
+      if (state.layer === 'cust') {
+        box.material.emissive.setHex(b.cust === 'A' ? 0x2563eb : (b.cust === 'B' ? 0x0d9488 : 0x475569));
+        box.material.emissiveIntensity = isBright ? 0.16 : 0.52;
+      } else if (state.layer === 'live') {
+        box.material.emissive.setHex(0x0f172a);
+        box.material.emissiveIntensity = 0.05;
+      } else {
+        box.material.emissive.setHex(b.id === '1#' ? 0x059669 : 0x1e3a8a);
+        box.material.emissiveIntensity = emBase;
+      }
+
+      box.material.opacity = isUpper ? 0.22 : 1.0;
+      box.castShadow = !isUpper;
+      const isSelB = (state.selBld === b.id);
+      edges.material.color.setHex(isSelB ? 0xfacc15 : 0x64748b);
+      edges.material.opacity = isSelB ? (isUpper ? 0.45 : 0.95) : (isUpper ? 0.18 : 0.45);
+
+      // Top projected texture:
+      // - When lifted: show real floor interior projection right on top of the selected floor slab!
+      // - When closed: show roof projection on top roof (only subtle when live/cust so 3D blocks stay legible)
+      if (lifted) {
+        topProj.visible = (f === fl) || (fl > b.floors && f === b.floors);
+        topProj.material.opacity = isBright ? 0.62 : 0.96;
+      } else {
+        topProj.visible = (f === b.floors);
+        topProj.material.opacity = isBright ? 0.45 : (state.layer === 'cust' ? 0.72 : 0.85);
+      }
+
+      // Exterior highlight band when closed & floor sliced
+      const fn = b.fNames[fl];
+      const hasFl = fl > 0 && fn && fn !== '装卸/通道' && fn !== '夹层/公区';
+      band.visible = (!lifted && fl > 0 && f === fl && hasFl);
+      band.material.color.setHex(isSelB ? 0xfacc15 : (state.layer === 'live' ? 0xf59e0b : 0x38bdf8));
+    }
+
+    for (const br of bridgesB) {
+      br.targetLift = (lifted && br.f > fl) ? 0.36 : 0;
+      const active = (fl === 0) || (br.f === fl);
+      br.mesh.material.opacity = (lifted && br.f > fl) ? 0.2 : 1.0;
+      br.mesh.material.emissive.setHex(active && state.layer === 'live' ? 0xf59e0b : (active && fl > 0 ? 0x38bdf8 : 0x1e3a8a));
+      br.mesh.material.emissiveIntensity = active ? (fl > 0 ? 0.85 : 0.3) : 0.08;
+    }
+
+    // 3D AGV routes visibility & height on Scheme B (respecting 1# 5F roof step when closed!)
+    const showAgvB = (state.layer === 'live' || state.layer === 'layout');
+    const activeAgvF = fl > 0 ? fl : 3;
+    for (const fKey of [1, 2, 3, 4]) {
+      const fg = agvFloorGrpsB[fKey];
+      fg.visible = showAgvB && (fKey === activeAgvF);
+      fg.position.y = lifted ? (0.764 + fKey * FH + 0.008) : (0.764 + 4 * FH + 0.014);
+    }
+    for (const seg of agvSegsB) {
+      seg.mesh.position.y = (!lifted && seg.onB1) ? FH : 0;
+    }
+    for (const sm of agvSegMatsB) {
+      sm.opacity = state.layer === 'live' ? 0.96 : 0.45;
+    }
+    texDirty = true;
+
+    // 3D BLE visitor pins visibility on Scheme B
+    for (const bp of blePinsB) {
+      bp.grp.visible = (state.layer === 'live') && (fl === 0 || bp.v.f === fl);
+    }
+
+    const sp = SPECS[state.mode];
+    document.getElementById('sp-title').textContent = sp.title;
+    const bd = document.getElementById('sp-badge');
+    bd.textContent = sp.badge; bd.className = 'badge ' + sp.badgeClass;
+    document.getElementById('sp-kv').innerHTML = sp.kv.map(([k, v]) => `<div class="k">${k}</div><div class="v">${v}</div>`).join('');
+
+    const ab = document.getElementById('alert-box');
+    const lb = document.getElementById('btn-lift');
+    hoverTip.style.display = 'none';
+
+    // Independent 1-line lighting alert (works consistently across A, B, and C!)
+    if (isBright && (state.mode === 'A' || state.mode === 'B')) {
+      ab.className = 'alert-box show warn';
+      ab.textContent = '⚠️ 开灯明显发灰，必须全遮光';
+    } else if (isBright && state.mode === 'C') {
+      ab.className = 'alert-box show ok';
+      ab.textContent = '✅ 开灯依然清晰，不挑房间';
+    } else {
+      ab.className = 'alert-box';
+    }
+
+    // Independent 1-line Scheme B lift button (only for lower buried floors 1F–3F!)
+    if (state.mode === 'B' && fl >= 1 && fl <= 3) {
+      lb.style.display = 'block';
+      lb.className = lifted ? 'lift-btn on' : 'lift-btn';
+      lb.textContent = lifted ? '▼ 合回实心白模（20–40万）' : `▲ 升起上层看 ${fl}F（50–80万）`;
+    } else {
+      lb.style.display = 'none';
+    }
+  }
+
+  /* Smooth Orbit Controller + Building Raycast Linkage + Double-Click Reset */
+  const DEFAULT_CAM = { yaw: 0.46, pitch: 0.38, dist: 5.35, tx: 0, ty: 1.12, tz: -0.22 };
+  const camState = { ...DEFAULT_CAM };
+  const camTarget = { ...DEFAULT_CAM };
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const hoverTip = document.getElementById('hover-tip');
+  const slabBoxesB = slabsB.map(s => s.box);
+
+  function pickBuilding(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    ndc.x = ((clientX - rect.left) / rect.width) * 2 - 1;
+    ndc.y = -((clientY - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(ndc, camera);
+    if (state.mode === 'B') {
+      const fl = state.floor === 'all' ? 0 : Number(state.floor);
+      const lifted = (fl >= 1 && fl <= 3 && state.liftB);
+      const targets = lifted ? slabsB.filter(s => s.f <= fl).map(s => s.box) : slabBoxesB;
+      const hits = raycaster.intersectObjects(targets, false);
+      if (hits.length > 0 && hits[0].object.userData.bld) {
+        return { bld: hits[0].object.userData.bld, uv: null };
+      }
+      return null;
+    }
+    const targetSurf = state.mode === 'A' ? surfA : surfC;
+    const hits = raycaster.intersectObject(targetSurf, false);
+    if (hits.length > 0 && hits[0].uv) {
+      const uv = hits[0].uv;
+      const wx = CX + (uv.x * 2 - 1) / SC;
+      const wz = CZ + ((1 - uv.y) * 2 - 1) / SC;
+      const bld = BLD.find(b => wx >= b.x0 && wx <= b.x1 && wz >= b.z0 && wz <= b.z1);
+      return { bld: bld || null, uv };
+    }
+    return null;
+  }
+
+  let dragging = 0, lx = 0, ly = 0, downX = 0, downY = 0;
+  canvas.addEventListener('pointerdown', e => {
+    dragging = (e.button === 2 || e.shiftKey) ? 2 : 1;
+    lx = downX = e.clientX; ly = downY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (dragging) {
+      hoverTip.style.display = 'none';
+      const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+      if (dragging === 1) {
+        camTarget.yaw -= dx * 0.006;
+        camTarget.pitch = Math.max(0.05, Math.min(1.52, camTarget.pitch + dy * 0.005));
+      } else {
+        const s = camTarget.dist * 0.0014;
+        camTarget.tx -= (Math.cos(camTarget.yaw) * dx) * s;
+        camTarget.tz -= (-Math.sin(camTarget.yaw) * dx) * s;
+        camTarget.ty = Math.max(0.4, Math.min(2.8, camTarget.ty + dy * s));
+      }
+      return;
+    }
+    const hit = pickBuilding(e.clientX, e.clientY);
+    if (hit && hit.bld) {
+      const fl = state.floor === 'all' ? 3 : Number(state.floor);
+      canvas.style.cursor = 'pointer';
+      hoverTip.style.display = 'block';
+      hoverTip.style.left = (e.clientX + 14) + 'px';
+      hoverTip.style.top  = (e.clientY - 12) + 'px';
+      hoverTip.textContent = `点击 ${hit.bld.id}（${fl}F · ${hit.bld.fNames[fl] || '屋顶'}）联动墙屏`;
+    } else {
+      canvas.style.cursor = 'grab';
+      hoverTip.style.display = 'none';
+    }
+  });
+  canvas.addEventListener('pointerup', e => {
+    const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+    const wasLeft = (dragging === 1);
+    dragging = 0;
+    if (wasLeft && moved < 5) {
+      const hit = pickBuilding(e.clientX, e.clientY);
+      if (hit && hit.uv && state.mode === 'C') {
+        touchRipple.active = true; touchRipple.u = hit.uv.x; touchRipple.v = hit.uv.y;
+        touchRipple.t0 = (performance.now() - t0) * 0.001;
+      }
+      if (hit && hit.bld) {
+        state.selBld = (state.selBld === hit.bld.id) ? null : hit.bld.id;
+        // If zoomed way down onto the table when clicking a building, ease smoothly so the linked wall screen is visible!
+        if (state.selBld && (camTarget.pitch > 0.72 || camTarget.dist < 3.6)) {
+          camTarget.pitch = Math.min(camTarget.pitch, 0.44);
+          camTarget.dist = Math.max(camTarget.dist, 4.8);
+        }
+        syncScene();
+      } else if (hit && !hit.bld && state.selBld) {
+        state.selBld = null;
+        syncScene();
+      }
+    }
+  });
+  canvas.addEventListener('pointerleave', () => { hoverTip.style.display = 'none'; });
+  canvas.addEventListener('dblclick', () => { Object.assign(camTarget, DEFAULT_CAM); });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    camTarget.dist = Math.max(1.8, Math.min(9.5, camTarget.dist * (1 + Math.sign(e.deltaY) * 0.08)));
+  }, { passive: false });
+
+  document.querySelectorAll('[data-mode]').forEach(btn => btn.addEventListener('click', () => {
+    state.mode = btn.dataset.mode;
+    document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('on', b === btn));
+    syncScene();
+  }));
+  document.querySelectorAll('[data-floor]').forEach(btn => btn.addEventListener('click', () => {
+    state.floor = btn.dataset.floor;
+    document.querySelectorAll('[data-floor]').forEach(b => b.classList.toggle('on', b === btn));
+    syncScene();
+  }));
+  document.querySelectorAll('[data-layer]').forEach(btn => btn.addEventListener('click', () => {
+    state.layer = btn.dataset.layer;
+    document.querySelectorAll('[data-layer]').forEach(b => b.classList.toggle('on', b === btn));
+    syncScene();
+  }));
+  document.querySelectorAll('[data-light]').forEach(btn => btn.addEventListener('click', () => {
+    state.light = btn.dataset.light;
+    document.querySelectorAll('[data-light]').forEach(b => b.classList.toggle('on', b === btn));
+    syncScene();
+  }));
+  document.getElementById('btn-lift').addEventListener('click', () => {
+    state.liftB = !state.liftB;
+    syncScene();
+  });
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  syncScene();
+  const t0 = performance.now();
+  function animate() {
+    requestAnimationFrame(animate);
+    const now = performance.now();
+    const t = (now - t0) * 0.001;
+    for (const k of ['yaw', 'pitch', 'dist', 'tx', 'ty', 'tz']) {
+      camState[k] += (camTarget[k] - camState[k]) * 0.12;
+    }
+    const rH = Math.cos(camState.pitch) * camState.dist;
+    camera.position.set(
+      camState.tx + Math.sin(camState.yaw) * rH,
+      camState.ty + Math.sin(camState.pitch) * camState.dist,
+      camState.tz + Math.cos(camState.yaw) * rH
+    );
+    camera.lookAt(camState.tx, camState.ty, camState.tz);
+
+    // Throttle 2D CanvasTexture uploads to ~20fps (67% GPU bandwidth reduction) while keeping 0ms response via texDirty!
+    if (texDirty || (now - lastTexTime >= 50)) {
+      drawTableTexture(t);
+      drawWallScreen(t);
+      texDirty = false;
+      lastTexTime = now;
+    }
+
+    // Animate Scheme B slabs lift, 3D AGV shuttles & pulsing BLE pins at full 60fps
+    if (state.mode === 'B') {
+      const fl = state.floor === 'all' ? 0 : Number(state.floor);
+      const lifted = (fl > 0 && state.liftB);
+      for (const s of slabsB) {
+        s.curLift += (s.targetLift - s.curLift) * 0.14;
+        s.grp.position.y = s.baseY + s.curLift;
+      }
+      for (const br of bridgesB) {
+        br.curLift += (br.targetLift - br.curLift) * 0.14;
+        br.mesh.position.y = br.baseY + br.curLift;
+      }
+      for (const c of agvCarsB) {
+        let dist = (((t * 0.22 + c.offset) % 1) * c.total);
+        for (const [a, b, len, ang] of c.segs) {
+          if (dist <= len) {
+            const f = len > 0 ? dist / len : 0;
+            const czPos = a[1] + (b[1] - a[1]) * f;
+            const cyOff = (!lifted && czPos < B1_SOUTH_Z) ? (FH + 0.008) : 0.008;
+            c.mesh.position.set(a[0] + (b[0] - a[0]) * f, cyOff, czPos);
+            c.mesh.rotation.y = ang;
+            break;
+          }
+          dist -= len;
+        }
+      }
+      for (const bp of blePinsB) {
+        if (!bp.grp.visible) continue;
+        const wx = bp.v.x + Math.sin(t * 0.7 + bp.vi * 2) * 3;
+        const py = lifted ? (0.764 + bp.v.f * FH + 0.004) : (0.764 + 4 * FH + 0.006);
+        bp.grp.position.set((wx - CX) * SC, py, (bp.v.z - CZ) * SC);
+        const pulse = (t * 1.1 + bp.vi * 0.35) % 1;
+        const sc = 1 + pulse * 2.2;
+        bp.ring.scale.set(sc, sc, 1);
+        bp.ring.material.opacity = (1 - pulse) * 0.85;
+      }
+    }
+
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+</script>
+</body>
+</html>
