@@ -1,0 +1,1167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1.0" />
+<title>4㎡ 实景实体沙盘 + 98寸数字孪生墙屏 · 展厅 3D 演示</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #0b1120; color: #e2e8f0;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    user-select: none; -webkit-font-smoothing: antialiased;
+  }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+  #c:active { cursor: grabbing; }
+
+  /* Left Slim Dark-Glass Control Panel */
+  .panel {
+    position: fixed; top: 16px; left: 16px; width: 234px;
+    background: rgba(15, 23, 42, 0.86); backdrop-filter: blur(14px);
+    border: 1px solid rgba(148, 163, 184, 0.22); border-radius: 13px;
+    padding: 15px; box-shadow: 0 10px 28px rgba(0,0,0,0.4); z-index: 10;
+  }
+  .ptitle { font-size: 15px; font-weight: 700; color: #f8fafc; margin-bottom: 3px; }
+  .psub { font-size: 11px; color: #94a3b8; margin-bottom: 11px; }
+  .sec-lbl {
+    font-size: 11px; font-weight: 600; color: #94a3b8;
+    margin: 11px 0 6px 0; display: flex; justify-content: space-between;
+  }
+  .bld-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .floor-row { display: grid; grid-template-columns: repeat(6, 1fr); gap: 3px; }
+  .btn-col { display: flex; flex-direction: column; gap: 5px; }
+  .btn-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .chip {
+    border: 1px solid rgba(148, 163, 184, 0.22); background: rgba(30, 41, 59, 0.65);
+    color: #cbd5e1; font-size: 11.4px; font-weight: 500; padding: 5px 2px;
+    border-radius: 7px; cursor: pointer; transition: all .14s; text-align: center;
+  }
+  .chip:hover { border-color: rgba(148,163,184,0.48); color: #fff; }
+  .chip.on { background: rgba(37,99,235,0.32); border-color: #60a5fa; color: #ffffff; font-weight: 600; }
+  .chip:disabled { opacity: 0.3; cursor: not-allowed; }
+  .hint {
+    margin-top: 12px; padding-top: 9px; border-top: 1px solid rgba(148,163,184,0.16);
+    font-size: 10.8px; color: #64748b; line-height: 1.45;
+  }
+
+  .dim-pill {
+    position: fixed; bottom: 16px; left: 16px;
+    background: rgba(15, 23, 42, 0.80); border: 1px solid rgba(148,163,184,0.2);
+    border-radius: 9px; padding: 7px 12px; font-size: 11px; color: #94a3b8; z-index: 10;
+  }
+  .dim-pill b { color: #e2e8f0; }
+
+  .hover-tip {
+    position: fixed; pointer-events: none; z-index: 20; display: none;
+    background: rgba(15, 23, 42, 0.94); border: 1px solid rgba(96, 165, 250, 0.55);
+    color: #f8fafc; font-size: 12px; font-weight: 600; padding: 5px 10px;
+    border-radius: 8px; box-shadow: 0 6px 18px rgba(0,0,0,0.4); white-space: nowrap;
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<div class="panel">
+  <div class="ptitle">4㎡ 实景沙盘展厅演示</div>
+  <div class="psub">实景建筑沙盘 + 98寸数字孪生墙屏</div>
+
+  <div class="sec-lbl"><span>楼栋选择（每栋独立联动）</span></div>
+  <div class="bld-grid">
+    <button class="chip" data-bld="all">全厂</button>
+    <button class="chip" data-bld="1#">1#</button>
+    <button class="chip" data-bld="2#">2#</button>
+    <button class="chip" data-bld="3#">3#</button>
+    <button class="chip" data-bld="4#">4#</button>
+    <button class="chip" data-bld="5#">5#</button>
+    <button class="chip" data-bld="6#">6#</button>
+    <button class="chip on" data-bld="7#">7#</button>
+  </div>
+
+  <div class="sec-lbl"><span>楼层切片（每层可看）</span></div>
+  <div class="floor-row">
+    <button class="chip" data-floor="all">全层</button>
+    <button class="chip" data-floor="1">1F</button>
+    <button class="chip" data-floor="2">2F</button>
+    <button class="chip on" data-floor="3">3F</button>
+    <button class="chip" data-floor="4">4F</button>
+    <button class="chip" data-floor="5">5F</button>
+  </div>
+
+  <div class="sec-lbl"><span>98寸墙屏内容</span></div>
+  <div class="btn-col">
+    <button class="chip on" data-layer="layout">楼层产线 + 机台实景</button>
+    <button class="chip" data-layer="cust">客户分区 + 产能占比</button>
+    <button class="chip" data-layer="live">AGV 路线 + 人员实时定位</button>
+  </div>
+
+  <div class="sec-lbl"><span>展厅灯光</span></div>
+  <div class="btn-2">
+    <button class="chip on" data-light="dark">展厅射灯</button>
+    <button class="chip" data-light="bright">开灯明亮</button>
+  </div>
+
+  <div class="hint">点击沙盘任意楼栋联动墙屏 · 拖拽旋转 · 滚轮缩放 · 双击复位</div>
+</div>
+
+<div class="hover-tip" id="hover-tip"></div>
+<div class="dim-pill">39㎡ 展厅 <b>6.6m×6.0m</b> · 实景沙盘 <b>2m×2m</b> · 墙屏 <b>98寸</b> · 1#–7# + 周边实景</div>
+
+<script src="./three.r128.min.js"></script>
+<script>
+(function () {
+  const LOGO_SRC = 'data:image/png;base64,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';
+  const canvas = document.getElementById('c');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0b1220);
+  const camera = new THREE.PerspectiveCamera(41, window.innerWidth / window.innerHeight, 0.1, 60);
+
+  /* =====================================================================
+     Real CAD Campus Layout (1#-7# + Canteen + Annex + Guardhouses + Rivers)
+     ===================================================================== */
+  const BLD = [
+    { id: '1#', x0: -59,   x1: 78.5, z0: -78.5, z1: -28.2, floors: 5, cust: 'common', fNames: { 1:'装卸/通道', 2:'夹层/公区', 3:'Raw WH · Gasket', 4:'FG WH · 1,296位', 5:'Office' } },
+    { id: '2#', x0: -70.5, x1: -14,  z0: -15.8, z1:  17.2, floors: 4, cust: 'B',      fNames: { 1:'Pack', 2:'CC', 3:'Harness F', 4:'Harness A' } },
+    { id: '3#', x0:   2.5, x1: 77.2, z0: -15.8, z1:  17.2, floors: 4, cust: 'A',      fNames: { 1:'Pack', 2:'CC', 3:'Harness F', 4:'Harness A' } },
+    { id: '4#', x0: -79.5, x1: -14,  z0:  27.3, z1:  60.4, floors: 4, cust: 'B',      fNames: { 1:'RMA',  2:'Leg', 3:'Leg', 4:'Array' } },
+    { id: '5#', x0:   2.5, x1: 77.2, z0:  27.3, z1:  60.4, floors: 4, cust: 'A',      fNames: { 1:'Vega', 2:'26AWG Leg (×19)', 3:'30/26AWG Leg', 4:'Array' } },
+    { id: '6#', x0: -88.5, x1: -14,  z0:  70.5, z1: 103.5, floors: 4, cust: 'B',      fNames: { 1:'Leg',  2:'Leg', 3:'Leg', 4:'Array' } },
+    { id: '7#', x0:   2.5, x1: 77.2, z0:  70.5, z1: 103.5, floors: 4, cust: 'A',      fNames: { 1:'EEPROM 标杆线', 2:'26AWG Leg (×19)', 3:'30AWG Leg (×19)', 4:'Array 标杆线' } },
+  ];
+  const B1_F5_PARTS = [[-59, -34.4, -78.5, -28.2], [-34.4, 53.9, -78.5, -64.4], [53.9, 78.5, -78.5, -28.2]];
+  const BRIDGES = [
+    { x0: -14, x1: 2.5, z0: -6.2, z1: -0.4, fs: [2,3,4] },
+    { x0: -14, x1: 2.5, z0: 36.7, z1: 39.8, fs: [2,3,4] },
+    { x0: -14, x1: 2.5, z0: 79.8, z1: 83.0, fs: [2,3,4] },
+    { x0: 47.8, x1: 52.2, z0: -28.2, z1: -15.8, fs: [3] },
+    { x0: 59.1, x1: 62.1, z0:  17.2, z1:  27.3, fs: [2,3,4] },
+    { x0: 66.2, x1: 69.4, z0:  60.4, z1:  70.5, fs: [2,3,4] },
+    { x0: -63.8, x1: -60.8, z0: 17.2, z1: 27.3, fs: [2,3,4] },
+    { x0: -21.7, x1: -18.6, z0: 60.4, z1: 70.5, fs: [2,3,4] },
+  ];
+  const SITE_POLY = [[-74.4,-112.1],[96.8,-113.9],[96.8,140.4],[-109.4,144.2],[-117.7,144.4],[-104.4,65.4],[-97.7,25.7],[-89.5,-22.3],[-77.9,-91]];
+  const LAWN_RINGS = [
+    [-77.8,-12.2,-18.4,19.3], [0.8,80.8,-18.4,19.3],
+    [-86.5,-12.2,25.3,62.4],  [0.8,80.8,25.3,62.4],
+    [-93.8,-12.2,68.4,105.3], [0.8,80.8,68.4,109.6],
+    [11.9,81.6,107.5,136.8],  [-101.2,-9.5,111.3,131.2]
+  ];
+  const ANNEX_BLDS = [
+    // Canteen & lobbies (south-east)
+    { x0: 4.8,   x1: 74.2, z0: 117.0, z1: 130.8, floors: 4, label: '食堂' },
+    { x0: 4.8,   x1: 12.9, z0: 113.7, z1: 117.0, floors: 1 },
+    { x0: 50.9,  x1: 66.4, z0: 113.7, z1: 117.0, floors: 1 },
+    // Annex / Dorms (south-west)
+    { x0: -96.4, x1: -71.9, z0: 113.8, z1: 130.7, floors: 4, label: '辅楼' },
+    { x0: -71.8, x1: -17.0, z0: 117.2, z1: 130.7, floors: 4, label: '辅楼' },
+    { x0: -71.8, x1: -63.6, z0: 113.8, z1: 117.2, floors: 1 },
+    { x0: -40.7, x1: -24.6, z0: 113.8, z1: 117.2, floors: 1 },
+    // Two North Guardhouses
+    { x0: -41.0, x1: -20.7, z0: -109.7, z1: -105.5, floors: 0.7 },
+    { x0:  36.9, x1:  57.2, z0: -110.4, z1: -106.2, floors: 0.7 },
+  ];
+  const EQUIP_YARDS = [[-60,-14,-21.5,-15.9],[-78,-14,22.5,27.2],[-85,-14,65,70.4],[-86.7,-43.3,103.6,107.2]];
+  const CARPORT = [57.7, 82.7, -112.6, -104.4];
+  const FLOOR_ROUTES = {
+    1: [[[19,0],[13,13],[13,-6.8],[-5.75,-6.8],[-5.75,-27]], [[38,34],[10,34],[10,45],[-5.75,45],[-5.75,4.6],[13,4.6],[13,-6.8]]],
+    2: [[[71,57],[71,29],[73.4,29]], [[41,101],[71,101],[71,72.5],[73.4,72.5]], [[-47,33],[-74,33],[-77,30]]],
+    3: [[[49.3,-60],[50,-14],[69.4,-14],[69.4,10.5],[60.6,10.5],[60.6,28.9],[22,28.9]], [[60.6,28.9],[70,28.9],[70,57.8],[67.8,57.8],[67.8,76],[22,76]], [[60.6,28.9],[7.9,28.9],[7.9,37.4],[-16.4,37.4],[-16.4,59.1],[-20.2,59.1],[-20.2,72.2],[-52,72.2]]],
+    4: [[[70,100],[70,72.5],[67.8,72.5],[67.8,53],[71,53],[71,29],[60.6,29],[60.6,10.4],[70,10.4]], [[-51,72],[-20.2,72],[-20.2,59],[-17.6,59],[-17.6,33.5],[-62.3,33.5],[-62.3,10.6],[-45,10.6]]]
+  };
+  const VISITORS = [
+    // 1F (4 groups)
+    { name: '工程 · 7#1F',  bld: '7#', x: 42,  z: 86,  f: 1, col: '#f59e0b', hex: 0xf59e0b },
+    { name: '包装 · 3#1F',  bld: '3#', x: 36,  z: 1,   f: 1, col: '#38bdf8', hex: 0x38bdf8 },
+    { name: '品质 · 5#1F',  bld: '5#', x: 48,  z: 44,  f: 1, col: '#22c55e', hex: 0x22c55e },
+    { name: 'RMA · 4#1F',   bld: '4#', x: -46, z: 44,  f: 1, col: '#a78bfa', hex: 0xa78bfa },
+    // 2F (4 groups)
+    { name: 'VIP团 · 5#2F', bld: '5#', x: 44,  z: 44,  f: 2, col: '#22c55e', hex: 0x22c55e },
+    { name: '客户A · 7#2F', bld: '7#', x: 52,  z: 86,  f: 2, col: '#38bdf8', hex: 0x38bdf8 },
+    { name: '工艺 · 3#2F',  bld: '3#', x: 38,  z: 0,   f: 2, col: '#f59e0b', hex: 0xf59e0b },
+    { name: '客户B · 4#2F', bld: '4#', x: -45, z: 44,  f: 2, col: '#a78bfa', hex: 0xa78bfa },
+    // 3F (5 groups)
+    { name: 'VIP团 · 7#3F', bld: '7#', x: 52,  z: 86,  f: 3, col: '#22c55e', hex: 0x22c55e },
+    { name: '客户A · 5#3F', bld: '5#', x: 40,  z: 44,  f: 3, col: '#38bdf8', hex: 0x38bdf8 },
+    { name: '仓储 · 1#3F',  bld: '1#', x: 24,  z: -52, f: 3, col: '#10b981', hex: 0x10b981 },
+    { name: '巡检 · 3#3F',  bld: '3#', x: 44,  z: 2,   f: 3, col: '#f59e0b', hex: 0xf59e0b },
+    { name: '客户B · 6#3F', bld: '6#', x: -48, z: 86,  f: 3, col: '#a78bfa', hex: 0xa78bfa },
+    // 4F (4 groups)
+    { name: '客团B · 5#4F', bld: '5#', x: 38,  z: 44,  f: 4, col: '#a78bfa', hex: 0xa78bfa },
+    { name: '立库 · 1#4F',  bld: '1#', x: -12, z: -50, f: 4, col: '#10b981', hex: 0x10b981 },
+    { name: 'VIP团 · 7#4F', bld: '7#', x: 46,  z: 86,  f: 4, col: '#22c55e', hex: 0x22c55e },
+    { name: '工艺 · 2#4F',  bld: '2#', x: -42, z: 2,   f: 4, col: '#38bdf8', hex: 0x38bdf8 },
+    // 5F (1# Office)
+    { name: '接待 · 1#5F',  bld: '1#', x: 10,  z: -71, f: 5, col: '#38bdf8', hex: 0x38bdf8 },
+  ];
+
+  // Frame full real campus (1#-7# + Canteen + Annex + West Parking + Jinxi River + No.1 Canal) inside 2.0m x 2.0m!
+  const CX = -18.0, CZ = 22.0, SC = 1 / 148;
+  const FH = 7.4 * SC * 1.15;
+  const TABLE_Y = 0.764;
+  const state = { floor: '3', layer: 'layout', light: 'dark', selBld: '7#' };
+  let texDirty = true, lastTexTime = -999;
+
+  /* =====================================================================
+     98-inch Wall TV Canvas (1600x900: Left 2/3 Digital Twin + Right 1/3 LIVE Machine Cam)
+     ===================================================================== */
+  const wallCanvas = document.createElement('canvas');
+  wallCanvas.width = 1600; wallCanvas.height = 900;
+  const wctx = wallCanvas.getContext('2d');
+  const wallTex = new THREE.CanvasTexture(wallCanvas);
+  wallTex.encoding = THREE.sRGBEncoding; wallTex.anisotropy = 8;
+
+  function drawWallScreen(t) {
+    const W = 1600, H = 900;
+    const fl = state.floor === 'all' ? 3 : Number(state.floor);
+    const focusB = BLD.find(b => b.id === state.selBld) || BLD.find(b => b.id === '7#');
+
+    wctx.fillStyle = '#09111f'; wctx.fillRect(0, 0, W, H);
+    wctx.strokeStyle = 'rgba(56,189,248,0.25)'; wctx.lineWidth = 2; wctx.strokeRect(16, 16, W - 32, H - 32);
+
+    wctx.strokeStyle = 'rgba(148,163,184,0.06)'; wctx.lineWidth = 1;
+    for (let x = 20; x < 1040; x += 48) { wctx.beginPath(); wctx.moveTo(x, 20); wctx.lineTo(x, H - 20); wctx.stroke(); }
+    for (let y = 20; y < H - 20; y += 48) { wctx.beginPath(); wctx.moveTo(20, y); wctx.lineTo(1040, y); wctx.stroke(); }
+
+    wctx.fillStyle = '#f8fafc'; wctx.font = 'bold 28px "PingFang SC", sans-serif';
+    wctx.textAlign = 'left'; wctx.textBaseline = 'top';
+    const titleTxt = state.selBld
+      ? `${focusB.id} · ${state.floor === 'all' ? '全楼总览' : (fl + 'F ' + (focusB.fNames[fl] || ''))}`
+      : `1#–7# 智慧厂区数字孪生 · ${state.floor === 'all' ? '全厂总览' : fl + 'F 平面切片'}`;
+    wctx.fillText(titleTxt, 44, 38);
+
+    wctx.fillStyle = 'rgba(56,189,248,0.16)'; wctx.fillRect(44, 82, 248, 32);
+    wctx.strokeStyle = 'rgba(56,189,248,0.45)'; wctx.strokeRect(44, 82, 248, 32);
+    wctx.fillStyle = '#7dd3fc'; wctx.font = '600 15px "PingFang SC", sans-serif';
+    const modeName = state.layer === 'layout' ? '楼层产线透视模式' : (state.layer === 'cust' ? '客户分区产能视图' : 'AGV 物流 + BLE 人员定位');
+    wctx.fillText('●  ' + modeName, 58, 90);
+
+    // Left 2/3 Digital Twin Panel
+    const mapX = 44, mapY = 132, mapW = 976, mapH = 724;
+    wctx.fillStyle = 'rgba(15, 23, 42, 0.72)'; wctx.fillRect(mapX, mapY, mapW, mapH);
+    wctx.strokeStyle = 'rgba(96,165,250,0.22)'; wctx.strokeRect(mapX, mapY, mapW, mapH);
+
+    const mCx = mapX + 340, mCy = mapY + 356, mSc = 3.25;
+    const toPx = (wx, wz) => [mCx + (wx + 5.0) * mSc, mCy + (wz - 12.5) * mSc];
+
+    for (const br of BRIDGES) {
+      if (state.floor !== 'all' && !br.fs.includes(fl)) continue;
+      const [x0, y0] = toPx(br.x0, br.z0), [x1, y1] = toPx(br.x1, br.z1);
+      wctx.fillStyle = state.layer === 'live' ? 'rgba(245,158,11,0.55)' : 'rgba(148,163,184,0.42)';
+      wctx.fillRect(x0, y0, x1 - x0, y1 - y0);
+    }
+
+    for (const b of BLD) {
+      const [x0, y0] = toPx(b.x0, b.z0), [x1, y1] = toPx(b.x1, b.z1);
+      const bw = x1 - x0, bh = y1 - y0;
+      const isSel = (state.selBld === b.id);
+      const fname = b.fNames[fl] || '';
+      const isUtil = (state.floor !== 'all' && (!fname || fname === '装卸/通道' || fname === '夹层/公区'));
+
+      let fill = '#152742', stroke = '#38bdf8';
+      if (isUtil) { fill = 'rgba(30,41,59,0.3)'; stroke = 'rgba(100,116,139,0.35)'; }
+      else if (state.layer === 'cust') {
+        if (b.cust === 'A') { fill = 'rgba(37,99,235,0.62)'; stroke = '#93c5fd'; }
+        else if (b.cust === 'B') { fill = 'rgba(13,148,136,0.58)'; stroke = '#5eead4'; }
+        else { fill = 'rgba(71,85,105,0.48)'; stroke = '#94a3b8'; }
+      } else if (state.layer === 'live') {
+        fill = 'rgba(20,32,52,0.75)'; stroke = 'rgba(148,163,184,0.4)';
+      } else if (b.id === '1#') {
+        fill = 'rgba(16,185,129,0.25)'; stroke = '#34d399';
+      }
+      wctx.fillStyle = fill; wctx.fillRect(x0, y0, bw, bh);
+      wctx.strokeStyle = isSel ? '#facc15' : stroke;
+      wctx.lineWidth = isSel ? 4.5 : 2;
+      wctx.strokeRect(x0, y0, bw, bh);
+      if (isSel) { wctx.fillStyle = 'rgba(250,204,21,0.12)'; wctx.fillRect(x0, y0, bw, bh); }
+
+      if (state.floor !== 'all' && !isUtil) {
+        if (fname.includes('Leg')) {
+          const n = (b.id === '5#' || b.id === '7#') ? 14 : 10;
+          for (let k = 0; k < n; k++) {
+            const lx = x0 + 10 + k * ((bw - 20) / n);
+            wctx.fillStyle = 'rgba(147,197,253,0.42)';
+            wctx.fillRect(lx, y0 + 14, 5, bh - 26);
+            wctx.fillStyle = '#38bdf8'; wctx.fillRect(lx, y1 - 15, 5, 4);
+          }
+        } else if (fname.includes('WH')) {
+          for (let k = 0; k < 10; k++) {
+            wctx.fillStyle = 'rgba(52,211,153,0.36)';
+            wctx.fillRect(x0 + 18 + k * ((bw - 80) / 10), y0 + 14, 10, bh - 28);
+          }
+        } else if (fname.includes('Array')) {
+          for (let r = 0; r < 4; r++) {
+            wctx.fillStyle = 'rgba(167,139,250,0.35)';
+            wctx.fillRect(x0 + 10, y0 + 12 + r * ((bh - 24) / 4), bw - 20, 10);
+          }
+        }
+      }
+
+      wctx.fillStyle = isUtil ? '#64748b' : '#f8fafc';
+      wctx.font = 'bold 18px "PingFang SC", sans-serif';
+      wctx.textAlign = 'center'; wctx.textBaseline = 'middle';
+      const lbl = state.layer === 'cust' ? (b.cust === 'A' ? b.id + ' 客户A' : (b.cust === 'B' ? b.id + ' 客户B' : '1# 共享仓')) : b.id;
+      wctx.fillText(lbl, x0 + bw / 2, y0 + bh / 2 - (state.floor === 'all' ? 0 : 10));
+      if (state.floor !== 'all') {
+        wctx.fillStyle = isUtil ? '#475569' : '#93c5fd';
+        wctx.font = '600 13px "PingFang SC", sans-serif';
+        wctx.fillText(fname, x0 + bw / 2, y0 + bh / 2 + 12);
+      }
+    }
+
+    if (state.layer === 'live' || state.layer === 'layout') {
+      const rList = FLOOR_ROUTES[fl] || FLOOR_ROUTES[3];
+      wctx.save(); wctx.lineCap = 'round'; wctx.lineJoin = 'round';
+      rList.forEach((rt, ri) => {
+        const pts = rt.map(p => toPx(p[0], p[1]));
+        wctx.strokeStyle = state.layer === 'live' ? '#f59e0b' : 'rgba(245,158,11,0.55)';
+        wctx.lineWidth = state.layer === 'live' ? 5 : 2.8;
+        wctx.beginPath();
+        pts.forEach((p, i) => i === 0 ? wctx.moveTo(p[0], p[1]) : wctx.lineTo(p[0], p[1]));
+        wctx.stroke();
+
+        let total = 0; const segs = [];
+        for (let i = 0; i < pts.length - 1; i++) {
+          const d = Math.hypot(pts[i+1][0]-pts[i][0], pts[i+1][1]-pts[i][1]);
+          segs.push([pts[i], pts[i+1], d]); total += d;
+        }
+        for (let k = 0; k < 2; k++) {
+          let dist = (((t * 0.22 + k * 0.5 + ri * 0.21) % 1) * total);
+          for (const [a, b, d] of segs) {
+            if (dist <= d) {
+              const f = d > 0 ? dist / d : 0;
+              wctx.fillStyle = '#ffffff';
+              wctx.beginPath(); wctx.arc(a[0]+(b[0]-a[0])*f, a[1]+(b[1]-a[1])*f, 5.5, 0, Math.PI*2); wctx.fill();
+              break;
+            }
+            dist -= d;
+          }
+        }
+      });
+      wctx.restore();
+    }
+
+    if (state.layer === 'live') {
+      VISITORS.forEach((v, vi) => {
+        if (state.floor !== 'all' && v.f !== fl) return;
+        const [px, py] = toPx(v.x + Math.sin(t * 0.7 + vi * 2) * 3, v.z);
+        const pulse = (t * 1.1 + vi * 0.35) % 1;
+        wctx.strokeStyle = v.col; wctx.globalAlpha = (1 - pulse) * 0.85; wctx.lineWidth = 2.5;
+        wctx.beginPath(); wctx.arc(px, py, 8 + pulse * 22, 0, Math.PI * 2); wctx.stroke();
+        wctx.globalAlpha = 1;
+        wctx.fillStyle = v.col; wctx.beginPath(); wctx.arc(px, py, 7, 0, Math.PI * 2); wctx.fill();
+        wctx.fillStyle = 'rgba(15,23,42,0.92)'; wctx.fillRect(px + 10, py - 12, 108, 24);
+        wctx.fillStyle = '#f8fafc'; wctx.font = '600 12.5px "PingFang SC", sans-serif';
+        wctx.textAlign = 'left'; wctx.textBaseline = 'middle';
+        wctx.fillText(v.name, px + 16, py);
+      });
+    }
+
+    // Focused Building 3D Exploded Floor Stack
+    wctx.fillStyle = 'rgba(10, 18, 34, 0.85)'; wctx.fillRect(694, mapY + 18, 306, mapH - 36);
+    wctx.strokeStyle = 'rgba(56,189,248,0.28)'; wctx.strokeRect(694, mapY + 18, 306, mapH - 36);
+    wctx.fillStyle = '#f8fafc'; wctx.font = 'bold 18px "PingFang SC", sans-serif';
+    wctx.textAlign = 'left'; wctx.textBaseline = 'top';
+    wctx.fillText(`${focusB.id} 立体分层透视`, 716, mapY + 38);
+
+    const nF = focusB.floors;
+    const stepY = nF === 5 ? 96 : 118;
+    const baseStackY = nF === 5 ? 770 : 756;
+    for (let f = 1; f <= nF; f++) {
+      const y = baseStackY - (f - 1) * stepY;
+      const sel = (f === fl);
+      wctx.fillStyle = sel ? 'rgba(56,189,248,0.36)' : 'rgba(51,65,85,0.35)';
+      wctx.beginPath();
+      wctx.moveTo(748, y); wctx.lineTo(862, y - 28); wctx.lineTo(976, y); wctx.lineTo(862, y + 28); wctx.closePath();
+      wctx.fill();
+      wctx.strokeStyle = sel ? '#38bdf8' : '#475569'; wctx.lineWidth = sel ? 3 : 1.2; wctx.stroke();
+      wctx.fillStyle = sel ? '#ffffff' : '#94a3b8'; wctx.font = (sel ? 'bold ' : '') + '15px sans-serif';
+      wctx.textAlign = 'left'; wctx.fillText(f + 'F', 710, y - 7);
+      wctx.fillStyle = sel ? '#fde68a' : '#94a3b8'; wctx.font = (sel ? 'bold ' : '') + '13px "PingFang SC", sans-serif';
+      wctx.textAlign = 'center'; wctx.fillText(focusB.fNames[f] || '', 862, y - 6);
+    }
+
+    // Right 1/3: Live Selected Machine-Interior Real Camera Feed
+    const rx = 1044, ry = 132, rw = 512, rh = 724;
+    wctx.fillStyle = '#0f172a'; wctx.fillRect(rx, ry, rw, rh);
+    wctx.strokeStyle = 'rgba(245,158,11,0.42)'; wctx.lineWidth = 2; wctx.strokeRect(rx, ry, rw, rh);
+
+    wctx.fillStyle = 'rgba(239,68,68,0.2)'; wctx.fillRect(rx + 20, ry + 18, 152, 30);
+    wctx.fillStyle = '#ef4444'; wctx.beginPath(); wctx.arc(rx + 36, ry + 33, 5, 0, Math.PI * 2); wctx.fill();
+    wctx.fillStyle = '#fca5a5'; wctx.font = 'bold 14px "PingFang SC", sans-serif';
+    wctx.textAlign = 'left'; wctx.textBaseline = 'middle';
+    wctx.fillText('LIVE · 机台内部实景', rx + 48, ry + 33);
+
+    const camTitle = fl === 1 ? '7# 1F EEPROM 精密测试实景' : (fl === 4 ? '1# 4F 立库堆垛机 & Array 实景' : (fl === 5 ? '1# 5F 行政办公与中控中心' : `${focusB.id} ${fl}F Leg 激光/SI 实拍流`));
+    wctx.fillStyle = '#f8fafc'; wctx.font = 'bold 19px "PingFang SC", sans-serif';
+    wctx.textAlign = 'left'; wctx.textBaseline = 'top';
+    wctx.fillText(camTitle, rx + 20, ry + 62);
+
+    const vx = rx + 20, vy = ry + 104, vw = rw - 40, vh = 330;
+    const grad = wctx.createLinearGradient(vx, vy, vx, vy + vh);
+    grad.addColorStop(0, '#1e293b'); grad.addColorStop(1, '#0f172a');
+    wctx.fillStyle = grad; wctx.fillRect(vx, vy, vw, vh);
+    wctx.fillStyle = '#334155'; wctx.fillRect(vx + 20, vy + 40, vw - 40, 26);
+    wctx.fillStyle = '#64748b'; wctx.fillRect(vx + 20, vy + 46, vw - 40, 6);
+    const headX = vx + 90 + (Math.sin(t * 1.4) * 0.5 + 0.5) * (vw - 240);
+    wctx.fillStyle = '#1d4ed8'; wctx.fillRect(headX, vy + 30, 74, 108);
+    wctx.fillStyle = '#38bdf8'; wctx.fillRect(headX + 10, vy + 44, 54, 14);
+    wctx.fillStyle = '#cbd5e1'; wctx.fillRect(headX + 30, vy + 138, 14, 34);
+    wctx.fillStyle = '#475569'; wctx.fillRect(vx + 36, vy + 240, vw - 72, 66);
+    wctx.fillStyle = '#94a3b8'; wctx.fillRect(vx + 56, vy + 248, vw - 112, 34);
+    wctx.strokeStyle = '#ef4444'; wctx.lineWidth = 3;
+    wctx.beginPath(); wctx.moveTo(headX + 37, vy + 172); wctx.lineTo(headX + 37, vy + 260); wctx.stroke();
+    wctx.fillStyle = 'rgba(251,191,36,0.85)';
+    wctx.beginPath(); wctx.arc(headX + 37, vy + 260, 6 + Math.sin(t * 20) * 2, 0, Math.PI * 2); wctx.fill();
+    wctx.strokeStyle = 'rgba(56,189,248,0.35)'; wctx.lineWidth = 1.5; wctx.strokeRect(vx, vy, vw, vh);
+
+    const ky = vy + vh + 24;
+    const stats = state.layer === 'cust'
+      ? [['客户 A（3#/5#/7#）', '56% 产线占比 · Leg + Array'], ['客户 B（2#/4#/6#）', '34% 产线占比 · Harness + CC'], ['1# 公共立库', '1,296 货位 · 跨栋连廊直供']]
+      : (state.layer === 'live'
+        ? [['当前在线 AGV', '6 台运行中 · 跨栋连廊畅通'], ['实时 BLE 定位团', `${VISITORS.filter(v => state.floor === 'all' || v.f === fl).length} 组在线 · 精度 2–3m`], ['标杆线实景', '3 路精选微距机台流（非监控墙）']]
+        : [['选中楼栋 / 楼层', `${focusB.id} · ${fl}F ${focusB.fNames[fl] || ''}`], ['虚实联动说明', '左 3D 切层全局 · 右实时机台验证'], ['展厅中控', 'iPad 一键点控，实体沙盘同步亮灯']]);
+    stats.forEach(([k, v], i) => {
+      const sy = ky + i * 82;
+      wctx.fillStyle = 'rgba(30,41,59,0.75)'; wctx.fillRect(vx, sy, vw, 68);
+      wctx.fillStyle = '#38bdf8'; wctx.fillRect(vx, sy, 5, 68);
+      wctx.fillStyle = '#94a3b8'; wctx.font = '600 14px "PingFang SC", sans-serif';
+      wctx.fillText(k, vx + 18, sy + 12);
+      wctx.fillStyle = '#f8fafc'; wctx.font = 'bold 16.5px "PingFang SC", sans-serif';
+      wctx.fillText(v, vx + 18, sy + 36);
+    });
+
+    wallTex.needsUpdate = true;
+  }
+
+  /* =====================================================================
+     Sleek Dark-Tech Exhibition Room (6.6m x 6.0m x 3.4m) — Exact style user loved!
+     ===================================================================== */
+  const roomGrp = new THREE.Group(); scene.add(roomGrp);
+  const floorMat = new THREE.MeshStandardMaterial({ color: 0x1e2533, roughness: 0.68, metalness: 0.14 });
+  const wallMat  = new THREE.MeshStandardMaterial({ color: 0x161e2e, roughness: 0.84, metalness: 0.06 });
+
+  const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(6.6, 6.0), floorMat);
+  floorMesh.rotation.x = -Math.PI / 2; floorMesh.receiveShadow = true; roomGrp.add(floorMesh);
+  const fGrid = new THREE.GridHelper(6.0, 12, 0x334155, 0x1e293b); fGrid.position.y = 0.003; roomGrp.add(fGrid);
+
+  // Subtle 2.0m x 2.0m floor scale calipers around pedestal
+  const calMat = new THREE.LineBasicMaterial({ color: 0x3b82f6, transparent: true, opacity: 0.42 });
+  const calPts = [
+    new THREE.Vector3(-1.05, 0.006, 1.24), new THREE.Vector3(1.05, 0.006, 1.24),
+    new THREE.Vector3(-1.05, 0.006, 1.16), new THREE.Vector3(-1.05, 0.006, 1.32),
+    new THREE.Vector3( 1.05, 0.006, 1.16), new THREE.Vector3( 1.05, 0.006, 1.32),
+    new THREE.Vector3( 1.24, 0.006,-1.05), new THREE.Vector3( 1.24, 0.006, 1.05),
+    new THREE.Vector3( 1.16, 0.006,-1.05), new THREE.Vector3( 1.32, 0.006,-1.05),
+    new THREE.Vector3( 1.16, 0.006, 1.05), new THREE.Vector3( 1.32, 0.006, 1.05),
+  ];
+  roomGrp.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(calPts), calMat));
+
+  const backWall = new THREE.Mesh(new THREE.BoxGeometry(6.6, 3.4, 0.12), wallMat);
+  backWall.position.set(0, 1.7, -3.06); backWall.receiveShadow = true; roomGrp.add(backWall);
+  const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.4, 6.0), wallMat);
+  leftWall.position.set(-3.36, 1.7, 0); leftWall.receiveShadow = true; roomGrp.add(leftWall);
+
+  const winGlass = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.6), new THREE.MeshBasicMaterial({ color: 0x0f172a }));
+  winGlass.rotation.y = Math.PI / 2; winGlass.position.set(-3.29, 1.85, 0.2); roomGrp.add(winGlass);
+  const winFrame = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(0.04, 1.64, 2.64)), new THREE.LineBasicMaterial({ color: 0x475569 }));
+  winFrame.position.set(-3.29, 1.85, 0.2); roomGrp.add(winFrame);
+
+  // Clean recessed architectural ceiling lighting bars (NO hanging projectors!)
+  for (const tx of [-1.6, 0, 1.6]) {
+    const rail = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.02, 4.4), new THREE.MeshBasicMaterial({ color: 0xe0f2fe }));
+    rail.position.set(tx, 3.36, -0.2); roomGrp.add(rail);
+  }
+
+  // 98-inch Ultra-Slim Wall TV
+  const wallBezel = new THREE.Mesh(new THREE.BoxGeometry(2.34, 1.34, 0.055), new THREE.MeshStandardMaterial({ color: 0x0b101a, roughness: 0.3, metalness: 0.65 }));
+  wallBezel.position.set(0, 1.88, -2.96); roomGrp.add(wallBezel);
+  const wallScreen = new THREE.Mesh(new THREE.PlaneGeometry(2.24, 1.26), new THREE.MeshBasicMaterial({ map: wallTex }));
+  wallScreen.position.set(0, 1.88, -2.928); roomGrp.add(wallScreen);
+
+  // Visitors + Presenter with glowing iPad (1.75m height)
+  function makePerson(x, z, yaw, hasIpad) {
+    const g = new THREE.Group();
+    const mB = new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.7 });
+    const mH = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.6 });
+    for (const lx of [-0.09, 0.09]) {
+      const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.85, 10), mB);
+      leg.position.set(lx, 0.425, 0); leg.castShadow = true; g.add(leg);
+    }
+    const torso = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.14, 0.62, 12), mB);
+    torso.position.y = 1.15; torso.castShadow = true; g.add(torso);
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 12), mH);
+    head.position.y = 1.62; head.castShadow = true; g.add(head);
+    if (hasIpad) {
+      const ipad = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.015, 0.17), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+      ipad.position.set(0, 1.12, 0.32); ipad.rotation.x = 0.55; g.add(ipad);
+    }
+    g.position.set(x, 0, z); g.rotation.y = yaw; return g;
+  }
+  roomGrp.add(makePerson( 0.18, 1.54, Math.PI, true));
+  roomGrp.add(makePerson( 1.54, 0.24, -Math.PI / 2, false));
+  roomGrp.add(makePerson(-1.52, 0.44,  Math.PI / 2, false));
+
+  /* =====================================================================
+     4m^2 Real Physical Showroom Sandbox Pedestal + Textured Site Baseplate
+     ===================================================================== */
+  const pedGrp = new THREE.Group(); scene.add(pedGrp);
+  const pedBase = new THREE.Mesh(new THREE.BoxGeometry(1.76, 0.66, 1.76), new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.45, metalness: 0.35 }));
+  pedBase.position.y = 0.33; pedBase.castShadow = true; pedBase.receiveShadow = true; pedGrp.add(pedBase);
+  const ledRing = new THREE.Mesh(new THREE.BoxGeometry(1.79, 0.022, 1.79), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+  ledRing.position.y = 0.04; pedGrp.add(ledRing);
+  const rim = new THREE.Mesh(new THREE.BoxGeometry(2.10, 0.10, 2.10), new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.32, metalness: 0.58 }));
+  rim.position.y = 0.71; rim.castShadow = true; rim.receiveShadow = true; pedGrp.add(rim);
+  // Subtle brushed aluminum inner bezel around the physical sandbox
+  const trim = new THREE.LineSegments(
+    new THREE.EdgesGeometry(new THREE.BoxGeometry(2.02, 0.012, 2.02)),
+    new THREE.LineBasicMaterial({ color: 0x94a3b8, transparent: true, opacity: 0.65 })
+  );
+  trim.position.y = 0.766; pedGrp.add(trim);
+
+  // High-res 2048x2048 physical sandbox ground baseplate (exact real campus roads, rivers, lawns, parking stalls!)
+  const siteC = document.createElement('canvas'); siteC.width = 2048; siteC.height = 2048;
+  const sctx = siteC.getContext('2d');
+  const wxToPx = x => 1024 + (x - CX) * SC * 1024;
+  const wzToPx = z => 1024 + (z - CZ) * SC * 1024;
+
+  // Base surrounding earth/urban matte slate
+  sctx.fillStyle = '#2d3744'; sctx.fillRect(0, 0, 2048, 2048);
+
+  function fillPoly(pts, color) {
+    sctx.fillStyle = color; sctx.beginPath();
+    pts.forEach((p, i) => i === 0 ? sctx.moveTo(wxToPx(p[0]), wzToPx(p[1])) : sctx.lineTo(wxToPx(p[0]), wzToPx(p[1])));
+    sctx.closePath(); sctx.fill();
+  }
+  function fillRoundRect(x0, x1, z0, z1, r, color) {
+    const px0 = wxToPx(x0), px1 = wxToPx(x1), py0 = wzToPx(z0), py1 = wzToPx(z1), pr = r * SC * 1024;
+    sctx.fillStyle = color; sctx.beginPath();
+    sctx.moveTo(px0 + pr, py0); sctx.lineTo(px1 - pr, py0); sctx.quadraticCurveTo(px1, py0, px1, py0 + pr);
+    sctx.lineTo(px1, py1 - pr); sctx.quadraticCurveTo(px1, py1, px1 - pr, py1);
+    sctx.lineTo(px0 + pr, py1); sctx.quadraticCurveTo(px0, py1, px0, py1 - pr);
+    sctx.lineTo(px0, py0 + pr); sctx.quadraticCurveTo(px0, py0, px0 + pr, py0);
+    sctx.closePath(); sctx.fill();
+  }
+
+  // Outer municipal roads (North main road, South road, West Jinzheng Rd)
+  fillPoly([[-220,-150],[160,-150],[160,-115.5],[-220,-115.5]], '#3c4654');
+  fillPoly([[-220,146],[160,146],[160,176],[-220,176]], '#3c4654');
+  // Real water canals: South No.1 Canal & West Jinxi River (realistic glossy deep-teal acrylic water!)
+  fillPoly([[-220,180],[160,174],[160,210],[-220,215]], '#144c6b');
+  fillPoly([[-108.7,-140],[-171.2,230],[-211.8,230],[-149.3,-140]], '#165578');
+  // Subtle water highlight ripple streak
+  sctx.strokeStyle = 'rgba(125,211,252,0.22)'; sctx.lineWidth = 6;
+  sctx.beginPath(); sctx.moveTo(wxToPx(-128), wzToPx(-135)); sctx.lineTo(wxToPx(-185), wzToPx(200)); sctx.stroke();
+
+  // West parking lot asphalt
+  fillPoly([[-111,-111],[-79,-111],[-121,147],[-154,147]], '#353f4d');
+  // Red-line trapezoidal campus pavement
+  fillPoly(SITE_POLY, '#454f5d');
+  // Red-line campus subtle perimeter curb
+  sctx.strokeStyle = '#94a3b8'; sctx.lineWidth = 4; sctx.beginPath();
+  SITE_POLY.forEach((p, i) => i === 0 ? sctx.moveTo(wxToPx(p[0]), wzToPx(p[1])) : sctx.lineTo(wxToPx(p[0]), wzToPx(p[1])));
+  sctx.closePath(); sctx.stroke();
+
+  // Real flocked-green architectural lawn rings around 2#-7#, Canteen & Annex!
+  for (const r of LAWN_RINGS) {
+    fillRoundRect(r[0], r[1], r[2], r[3], 4.5, '#2f5a44');
+  }
+  // Extra lush perimeter green belt strips along West river & North frontage
+  fillPoly([[-108,-112],[-100,-112],[-142,146],[-150,146]], '#2b523d');
+  fillRoundRect(-68, -22, -104, -95.5, 2.5, '#2f5a44');
+  fillRoundRect(36, 80, -104, -95.5, 2.5, '#2f5a44');
+
+  // 1# North arrival plaza / drop-off apron
+  fillRoundRect(-14.7, 34.5, -95, -78.5, 6, '#394352');
+
+  // Road dashed centerlines (realistic architectural sandbox detail)
+  sctx.strokeStyle = 'rgba(226,232,240,0.45)'; sctx.lineWidth = 2.5; sctx.setLineDash([12, 10]);
+  sctx.beginPath(); sctx.moveTo(wxToPx(-5.7), wzToPx(-95)); sctx.lineTo(wxToPx(-5.7), wzToPx(112)); sctx.stroke();
+  sctx.beginPath(); sctx.moveTo(wxToPx(-85), wzToPx(-22)); sctx.lineTo(wxToPx(85), wzToPx(-22)); sctx.stroke();
+  sctx.beginPath(); sctx.moveTo(wxToPx(-160), wzToPx(-132)); sctx.lineTo(wxToPx(140), wzToPx(-132)); sctx.stroke();
+  sctx.setLineDash([]);
+
+  // Parking stall markings (North, East, South, West lots)
+  sctx.strokeStyle = 'rgba(203,213,225,0.48)'; sctx.lineWidth = 1.6;
+  function drawStallRow(x0, z0, dx, dz, count, w, d) {
+    for (let i = 0; i < count; i++) {
+      const px = wxToPx(x0 + dx * i), py = wzToPx(z0 + dz * i);
+      sctx.strokeRect(px, py, w * SC * 1024, d * SC * 1024);
+    }
+  }
+  drawStallRow(-67, -110.5, 2.5, 0, 10, 2.5, 5.5);
+  drawStallRow(-53, -94.5,  2.5, 0, 15, 2.5, 5.5);
+  drawStallRow(36,  -95.0,  2.5, 0, 16, 2.5, 5.5);
+  drawStallRow(58,  -112.0, 2.5, 0, 10, 2.5, 5.5);
+  drawStallRow(89.8, -100,  0, 2.8, 78, 5.5, 2.4);
+  drawStallRow(-104, 136.8, 2.8, 0, 35, 2.4, 5.2);
+
+  // Subtle architectural north compass & canal labels on baseplate
+  sctx.fillStyle = 'rgba(186,230,253,0.45)'; sctx.font = '600 22px "PingFang SC", sans-serif';
+  sctx.textAlign = 'center';
+  sctx.fillText('一号横河', wxToPx(-10), wzToPx(194));
+  sctx.save(); sctx.translate(wxToPx(-146), wzToPx(24)); sctx.rotate(-Math.PI/2 + 0.165);
+  sctx.fillText('金西竖河', 0, 0); sctx.restore();
+
+  const siteTex = new THREE.CanvasTexture(siteC); siteTex.encoding = THREE.sRGBEncoding; siteTex.anisotropy = 8;
+  const sitePlane = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.0, 2.0),
+    new THREE.MeshStandardMaterial({ map: siteTex, roughness: 0.72, metalness: 0.06 })
+  );
+  sitePlane.rotation.x = -Math.PI / 2; sitePlane.position.y = TABLE_Y; sitePlane.receiveShadow = true;
+  pedGrp.add(sitePlane);
+
+  /* =====================================================================
+     Real Physical Sandbox Architectural Models:
+     - 1#-7# with warm off-white walls + realistic dark-blue curtain-wall window bands + rooftop HVAC + C-shaped 1# 5F + Real Company Logo
+     - 1# Semi-circular Glass Lobby & Entrance Canopy
+     - Real Perimeter Buildings: Canteen, Annex, Guardhouses, Carport, Equipment Yards
+     - InstancedMesh Miniature Parked Cars + Lush Dark-Green Architectural Model Trees
+     - Subtle Embedded LED Floor Strips & Skybridge Route Fibers (no ceiling projectors!)
+     ===================================================================== */
+  const modelGrp = new THREE.Group(); scene.add(modelGrp);
+  const wxToX = x => (x - CX) * SC;
+  const wzToZ = z => (z - CZ) * SC;
+
+  // Procedural realistic architectural facade texture (warm ivory concrete + dark blue-tinted curtain-wall glass strip!)
+  function makeFacadeTex(isAnnex) {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = isAnnex ? '#d2d8e0' : '#ecefe9'; g.fillRect(0, 0, 256, 64);
+    // Horizontal spandrel & recessed tinted curtain-wall windows
+    g.fillStyle = isAnnex ? '#5b6b7d' : '#35495e'; g.fillRect(0, 16, 256, 26);
+    // Crisp window mullions
+    g.fillStyle = isAnnex ? '#a8b3c0' : '#d5dce3';
+    for (let x = 0; x < 256; x += 16) g.fillRect(x, 16, 2.5, 26);
+    // Top floor slab shadow line
+    g.fillStyle = 'rgba(15,23,42,0.22)'; g.fillRect(0, 0, 256, 3);
+    const tx = new THREE.CanvasTexture(c);
+    tx.wrapS = THREE.RepeatWrapping; tx.wrapT = THREE.ClampToEdgeWrapping;
+    tx.encoding = THREE.sRGBEncoding; tx.anisotropy = 4;
+    return tx;
+  }
+  const facTexMain = makeFacadeTex(false);
+  const facTexAnnex = makeFacadeTex(true);
+
+  const roofMatMain = new THREE.MeshStandardMaterial({ color: 0xe6e9ee, roughness: 0.72, metalness: 0.04 });
+  const hvacMat = new THREE.MeshStandardMaterial({ color: 0xb8c2ce, roughness: 0.65, metalness: 0.15 });
+  const slabs = [];
+  const hitBoxes = [];
+
+  for (const b of BLD) {
+    for (let f = 1; f <= b.floors; f++) {
+      const parts = (b.id === '1#' && f === 5) ? B1_F5_PARTS : [[b.x0, b.x1, b.z0, b.z1]];
+      const baseY = TABLE_Y + (f - 0.5) * FH;
+
+      for (const [px0, px1, pz0, pz1] of parts) {
+        const w = (px1 - px0) * SC, d = (pz1 - pz0) * SC;
+        const cx = wxToX((px0 + px1) / 2), cz = wzToZ((pz0 + pz1) / 2);
+        const sideMat = new THREE.MeshStandardMaterial({
+          map: facTexMain, color: 0xf4f5f2, roughness: 0.58, metalness: 0.08,
+          emissive: 0x000000, emissiveIntensity: 0
+        });
+        const topMat = new THREE.MeshStandardMaterial({
+          color: 0xe4e8ee, roughness: 0.75, metalness: 0.04,
+          emissive: 0x000000, emissiveIntensity: 0
+        });
+        const mats = [sideMat, sideMat, topMat, topMat, sideMat, sideMat];
+        const geo = new THREE.BoxGeometry(w, FH - 0.002, d);
+        const mesh = new THREE.Mesh(geo, mats);
+        mesh.position.set(cx, baseY, cz);
+        mesh.castShadow = true; mesh.receiveShadow = true;
+        mesh.userData.bld = b;
+        modelGrp.add(mesh);
+        hitBoxes.push(mesh);
+
+        // Subtle recessed LED floor light band (embedded architectural LED model lighting!)
+        const led = new THREE.Mesh(
+          new THREE.BoxGeometry(w + 0.004, FH * 0.44, d + 0.004),
+          new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.0 })
+        );
+        led.position.copy(mesh.position); led.visible = false;
+        modelGrp.add(led);
+
+        slabs.push({ mesh, sideMat, topMat, led, b, f });
+      }
+    }
+
+    // Rooftop details (parapet & tiny architectural HVAC mechanical units for realism!)
+    if (b.id !== '1#') {
+      const rw = (b.x1 - b.x0) * SC, rd = (b.z1 - b.z0) * SC;
+      const rcx = wxToX((b.x0 + b.x1) / 2), rcz = wzToZ((b.z0 + b.z1) / 2);
+      const ry = TABLE_Y + b.floors * FH;
+      const para = new THREE.LineSegments(
+        new THREE.EdgesGeometry(new THREE.BoxGeometry(rw, 0.008, rd)),
+        new THREE.LineBasicMaterial({ color: 0xcbd5e1, transparent: true, opacity: 0.55 })
+      );
+      para.position.set(rcx, ry + 0.004, rcz); modelGrp.add(para);
+      for (let k = -1; k <= 1; k += 2) {
+        const unit = new THREE.Mesh(new THREE.BoxGeometry(rw * 0.14, 0.012, rd * 0.18), hvacMat);
+        unit.position.set(rcx + k * rw * 0.22, ry + 0.006, rcz - rd * 0.15);
+        unit.castShadow = true; modelGrp.add(unit);
+      }
+    }
+  }
+
+  // REAL Company Logo printed on 1# 4F open south courtyard roof (exact coordinate (9.75, -46.3) from site!)
+  const logoImg = new Image();
+  logoImg.onload = () => {
+    const lt = new THREE.Texture(logoImg); lt.encoding = THREE.sRGBEncoding; lt.anisotropy = 8; lt.needsUpdate = true;
+    const lw = 58 * SC, lh = lw * logoImg.height / logoImg.width;
+    const lm = new THREE.Mesh(new THREE.PlaneGeometry(lw, lh), new THREE.MeshBasicMaterial({ map: lt, transparent: true, opacity: 0.94 }));
+    lm.rotation.x = -Math.PI / 2;
+    lm.position.set(wxToX(9.75), TABLE_Y + 4 * FH + 0.002, wzToZ(-46.3));
+    modelGrp.add(lm);
+  };
+  logoImg.src = LOGO_SRC;
+
+  // 1# North Semi-Circular Glass Lobby + Canopy (exact geometry from src/index.html!)
+  const lobShape = new THREE.Shape();
+  for (let i = 0; i <= 28; i++) {
+    const a = Math.PI + i / 28 * Math.PI;
+    const lx = wxToX(9.9 + 15.9 * Math.cos(a)), lz = wzToZ(-78.5 + 7.9 * Math.sin(a));
+    if (i === 0) lobShape.moveTo(lx, -lz); else lobShape.lineTo(lx, -lz);
+  }
+  const lobGeo = new THREE.ExtrudeGeometry(lobShape, { depth: 2 * FH, bevelEnabled: false });
+  lobGeo.rotateX(-Math.PI / 2);
+  const lobMesh = new THREE.Mesh(lobGeo, new THREE.MeshStandardMaterial({ color: 0x7dd3fc, roughness: 0.18, metalness: 0.45, transparent: true, opacity: 0.62 }));
+  lobMesh.position.y = TABLE_Y; lobMesh.castShadow = true; modelGrp.add(lobMesh);
+  const canopy = new THREE.Mesh(new THREE.BoxGeometry(32.2 * SC, 0.005, 10.0 * SC), new THREE.MeshStandardMaterial({ color: 0xdbe2ea, roughness: 0.4, metalness: 0.3 }));
+  canopy.position.set(wxToX(10.0), TABLE_Y + 0.042, wzToZ(-86.9)); canopy.castShadow = true; modelGrp.add(canopy);
+
+  // Glass-enclosed elevated skybridges between 1#-7#
+  const brList = [];
+  for (const br of BRIDGES) {
+    const w = (br.x1 - br.x0) * SC, d = (br.z1 - br.z0) * SC;
+    const cx = wxToX((br.x0 + br.x1) / 2), cz = wzToZ((br.z0 + br.z1) / 2);
+    for (const f of br.fs) {
+      const m = new THREE.Mesh(
+        new THREE.BoxGeometry(w, FH * 0.42, d),
+        new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.3, metalness: 0.25, emissive: 0x000000, emissiveIntensity: 0 })
+      );
+      m.position.set(cx, TABLE_Y + (f - 0.5) * FH, cz);
+      m.castShadow = true; modelGrp.add(m);
+      brList.push({ mesh: m, f });
+    }
+  }
+
+  // Real Perimeter Edge Buildings: Canteen, Annex/Dorms, 2 North Guardhouses, Carport, Equipment Yards
+  const annexSideMat = new THREE.MeshStandardMaterial({ map: facTexAnnex, color: 0xd5dce6, roughness: 0.65, metalness: 0.06 });
+  const annexTopMat  = new THREE.MeshStandardMaterial({ color: 0xc8d0dc, roughness: 0.78 });
+  const annexMats = [annexSideMat, annexSideMat, annexTopMat, annexTopMat, annexSideMat, annexSideMat];
+  for (const a of ANNEX_BLDS) {
+    const w = (a.x1 - a.x0) * SC, d = (a.z1 - a.z0) * SC, h = a.floors * FH;
+    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), annexMats);
+    m.position.set(wxToX((a.x0 + a.x1) / 2), TABLE_Y + h / 2, wzToZ((a.z0 + a.z1) / 2));
+    m.castShadow = true; m.receiveShadow = true; modelGrp.add(m);
+  }
+  // North-East Carport Roof
+  const cpMesh = new THREE.Mesh(
+    new THREE.BoxGeometry((CARPORT[1] - CARPORT[0]) * SC, 0.004, (CARPORT[3] - CARPORT[2]) * SC),
+    new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.5, transparent: true, opacity: 0.8 })
+  );
+  cpMesh.position.set(wxToX((CARPORT[0] + CARPORT[1]) / 2), TABLE_Y + 0.022, wzToZ((CARPORT[2] + CARPORT[3]) / 2));
+  cpMesh.castShadow = true; modelGrp.add(cpMesh);
+  // Equipment yards (tiny chillers/transformers along west of 2#/4#/6#)
+  for (const r of EQUIP_YARDS) {
+    const ew = (r[1] - r[0]) * SC, ed = (r[3] - r[2]) * SC;
+    const pad = new THREE.Mesh(new THREE.BoxGeometry(ew, 0.004, ed), new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.85 }));
+    pad.position.set(wxToX((r[0] + r[1]) / 2), TABLE_Y + 0.002, wzToZ((r[2] + r[3]) / 2)); modelGrp.add(pad);
+    for (let x = r[0] + 4; x < r[1] - 3; x += 7.5) {
+      const u = new THREE.Mesh(new THREE.BoxGeometry(4.2 * SC, 0.015, ed * 0.72), hvacMat);
+      u.position.set(wxToX(x), TABLE_Y + 0.011, wzToZ((r[2] + r[3]) / 2)); u.castShadow = true; modelGrp.add(u);
+    }
+  }
+
+  // InstancedMesh Miniature Parked Cars (realistic silver/white/charcoal showroom scale cars!)
+  const carSpots = [];
+  for (let i = 0; i < 14; i++) if (i % 3 !== 0) carSpots.push([-52 + i * 2.5, -91.8, Math.PI / 2]);
+  for (let i = 0; i < 14; i++) if (i % 4 !== 1) carSpots.push([38 + i * 2.5, -92.2, Math.PI / 2]);
+  for (let i = 0; i < 42; i++) if (i % 3 !== 2) carSpots.push([92.5, -88 + i * 5.2, 0]);
+  for (let i = 0; i < 24; i++) if (i % 3 !== 1) carSpots.push([-96 + i * 3.8, 139.4, Math.PI / 2]);
+  for (let i = 0; i < 28; i++) if (i % 3 !== 0) {
+    const z = -96 + i * 8.2;
+    const x = -94 - (z + 111) * 0.165;
+    carSpots.push([x, z, 0.16]);
+    carSpots.push([x - 13, z, 0.16]);
+  }
+  const carMesh = new THREE.InstancedMesh(
+    new THREE.BoxGeometry(4.4 * SC, 1.5 * SC, 1.9 * SC),
+    new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.4, metalness: 0.3 }),
+    carSpots.length
+  );
+  const carPal = [0xe2e8f0, 0xcbd5e1, 0x94a3b8, 0x475569, 0xf8fafc, 0x334155];
+  const cm = new THREE.Matrix4(), cq = new THREE.Quaternion(), cv = new THREE.Vector3(), cs = new THREE.Vector3(1,1,1), upV = new THREE.Vector3(0,1,0), cc = new THREE.Color();
+  carSpots.forEach(([x, z, rot], i) => {
+    cq.setFromAxisAngle(upV, rot);
+    cv.set(wxToX(x), TABLE_Y + 0.85 * SC, wzToZ(z));
+    cm.compose(cv, cq, cs);
+    carMesh.setMatrixAt(i, cm);
+    cc.setHex(carPal[i % carPal.length]);
+    carMesh.setColorAt(i, cc);
+  });
+  carMesh.instanceMatrix.needsUpdate = true; carMesh.instanceColor.needsUpdate = true;
+  carMesh.castShadow = true; modelGrp.add(carMesh);
+
+  // Lush Dark-Green Architectural Scale Trees (flocked model trees along lawns & perimeter!)
+  const treePts = [];
+  for (let z = -102; z <= 136; z += 13) {
+    const xWest = -103 - (z + 111) * 0.165;
+    treePts.push([xWest, z]);
+  }
+  for (let x = -65; x <= -24; x += 10) treePts.push([x, -100]);
+  for (let x = 38; x <= 78; x += 10) treePts.push([x, -100]);
+  for (let x = -80; x <= 74; x += 16) {
+    treePts.push([x, -21]);
+    treePts.push([x, 22]);
+    treePts.push([x, 65]);
+    treePts.push([x, 108]);
+  }
+  const treeCrown = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(0.015, 8, 6),
+    new THREE.MeshStandardMaterial({ color: 0x3a6e4c, roughness: 0.88 }),
+    treePts.length
+  );
+  const treeTrunk = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(0.0022, 0.0028, 0.016, 6),
+    new THREE.MeshStandardMaterial({ color: 0x5c4738, roughness: 0.9 }),
+    treePts.length
+  );
+  treePts.forEach(([x, z], i) => {
+    const tx = wxToX(x), tz = wzToZ(z);
+    if (Math.abs(tx) > 0.96 || Math.abs(tz) > 0.96) {
+      cm.makeScale(0, 0, 0);
+    } else {
+      const sc = 0.85 + ((i * 19) % 5) * 0.08;
+      cm.compose(new THREE.Vector3(tx, TABLE_Y + 0.020 * sc, tz), new THREE.Quaternion(), new THREE.Vector3(sc, sc * 0.9, sc));
+    }
+    treeCrown.setMatrixAt(i, cm);
+    cm.makeTranslation(tx, TABLE_Y + 0.008, tz);
+    if (Math.abs(tx) > 0.96 || Math.abs(tz) > 0.96) cm.makeScale(0, 0, 0);
+    treeTrunk.setMatrixAt(i, cm);
+  });
+  treeCrown.instanceMatrix.needsUpdate = true; treeCrown.castShadow = true;
+  treeTrunk.instanceMatrix.needsUpdate = true;
+  modelGrp.add(treeCrown); modelGrp.add(treeTrunk);
+
+  // Subtle Embedded Optical-Fiber AGV Path Strips on Sandbox (visible ONLY in 'live' mode!)
+  const agvFiberGrps = {};
+  const agvDots = [];
+  const B1_SOUTH_Z = wzToZ(-28.2);
+  for (const fKey of [1, 2, 3, 4]) {
+    const fg = new THREE.Group(); modelGrp.add(fg); agvFiberGrps[fKey] = fg;
+    (FLOOR_ROUTES[fKey] || []).forEach((rt, ri) => {
+      const pts = rt.map(p => [wxToX(p[0]), wzToZ(p[1])]);
+      const segs = []; let total = 0;
+      for (let i = 0; i < pts.length - 1; i++) {
+        const dx = pts[i+1][0] - pts[i][0], dz = pts[i+1][1] - pts[i][1];
+        const len = Math.hypot(dx, dz); if (len < 0.001) continue;
+        const mz = (pts[i][1] + pts[i+1][1]) / 2;
+        const yOff = mz < B1_SOUTH_Z ? FH : 0;
+        const seg = new THREE.Mesh(new THREE.BoxGeometry(len + 0.008, 0.005, 0.010), new THREE.MeshBasicMaterial({ color: 0xf59e0b, transparent: true, opacity: 0.92 }));
+        seg.position.set((pts[i][0] + pts[i+1][0]) / 2, yOff, mz);
+        seg.rotation.y = -Math.atan2(dz, dx);
+        fg.add(seg);
+        segs.push([pts[i], pts[i+1], len, -Math.atan2(dz, dx)]);
+        total += len;
+      }
+      for (let k = 0; k < 2; k++) {
+        const dot = new THREE.Mesh(new THREE.BoxGeometry(0.024, 0.012, 0.016), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+        fg.add(dot);
+        agvDots.push({ f: fKey, mesh: dot, segs, total, offset: k * 0.5 + ri * 0.21 });
+      }
+    });
+    fg.position.y = TABLE_Y + 4 * FH + 0.012;
+  }
+
+  // 3D Glowing BLE Real-Time Personnel Beacons on Physical Sandbox (active in 'live' mode!)
+  function makeBleTag(text, col) {
+    const c = document.createElement('canvas'); c.width = 220; c.height = 54;
+    const x = c.getContext('2d');
+    x.fillStyle = 'rgba(15,23,42,0.92)'; x.fillRect(4, 6, 212, 42);
+    x.strokeStyle = col; x.lineWidth = 3.5; x.strokeRect(4, 6, 212, 42);
+    x.fillStyle = '#f8fafc'; x.font = 'bold 22px "PingFang SC", sans-serif';
+    x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(text, 110, 27);
+    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
+    sp.scale.set(0.24, 0.058, 1);
+    return sp;
+  }
+  const blePins = [];
+  VISITORS.forEach((v, vi) => {
+    const pg = new THREE.Group();
+    const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.09, 8), new THREE.MeshBasicMaterial({ color: v.hex, transparent: true, opacity: 0.85 }));
+    beam.position.y = 0.045; pg.add(beam);
+    const dot = new THREE.Mesh(new THREE.SphereGeometry(0.016, 12, 10), new THREE.MeshBasicMaterial({ color: v.hex }));
+    dot.position.y = 0.095; pg.add(dot);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(0.016, 0.028, 20), new THREE.MeshBasicMaterial({ color: v.hex, side: THREE.DoubleSide, transparent: true, opacity: 0.85 }));
+    ring.rotation.x = -Math.PI / 2; ring.position.y = 0.005; pg.add(ring);
+    const lbl = makeBleTag(v.name, v.col); lbl.position.y = 0.145; pg.add(lbl);
+    modelGrp.add(pg);
+    blePins.push({ grp: pg, ring, v, vi });
+  });
+
+  /* =====================================================================
+     Lights (Gallery Spotlights + Bright Room Toggle)
+     ===================================================================== */
+  const ambLight = new THREE.AmbientLight(0xdbeafe, 0.44); scene.add(ambLight);
+  const spotMain = new THREE.SpotLight(0xfff5e6, 1.55, 12, Math.PI / 3.2, 0.55);
+  spotMain.position.set(0.25, 3.25, 0.55); spotMain.castShadow = true;
+  spotMain.shadow.mapSize.width = 1024; spotMain.shadow.mapSize.height = 1024;
+  scene.add(spotMain);
+  const roomL1 = new THREE.DirectionalLight(0xfff7ed, 0.22); roomL1.position.set(-3, 3.3, 2); scene.add(roomL1);
+  const roomL2 = new THREE.DirectionalLight(0xe0f2fe, 0.22); roomL2.position.set(3, 3.3, -1); scene.add(roomL2);
+
+  function syncScene() {
+    const isBright = (state.light === 'bright');
+    const fl = state.floor === 'all' ? 0 : Number(state.floor);
+
+    scene.background.setHex(isBright ? 0xdbe4f0 : 0x0b1220);
+    floorMat.color.setHex(isBright ? 0xcbd5e1 : 0x1e2533);
+    wallMat.color.setHex(isBright ? 0xe2e8f0 : 0x161e2e);
+    winGlass.material.color.setHex(isBright ? 0xf8fafc : 0x0f172a);
+    ambLight.intensity = isBright ? 1.10 : 0.46;
+    roomL1.intensity = isBright ? 0.85 : 0.24;
+    roomL2.intensity = isBright ? 0.55 : 0.22;
+    spotMain.intensity = isBright ? 0.70 : 1.55;
+
+    // Embedded architectural LED lighting on physical 1#-7# models
+    for (const s of slabs) {
+      const { b, f, sideMat, topMat, led } = s;
+      const isSelB = (state.selBld === b.id);
+      const isActF = (fl === 0) || (f === fl);
+      const fn = b.fNames[fl];
+      const isProdF = fn && fn !== '装卸/通道' && fn !== '夹层/公区';
+
+      if (state.layer === 'cust') {
+        const cHex = b.cust === 'A' ? 0x3b82f6 : (b.cust === 'B' ? 0x14b8a6 : 0x94a3b8);
+        led.visible = isActF;
+        led.material.color.setHex(cHex);
+        led.material.opacity = isSelB ? 0.65 : 0.30;
+        sideMat.emissive.setHex(cHex); sideMat.emissiveIntensity = isSelB ? 0.28 : 0.12;
+        topMat.emissive.setHex(cHex);  topMat.emissiveIntensity  = isSelB ? 0.16 : 0.06;
+      } else if (isSelB && isActF) {
+        const gHex = state.layer === 'live' ? 0xf59e0b : 0x38bdf8;
+        led.visible = true;
+        led.material.color.setHex(gHex);
+        led.material.opacity = 0.62;
+        sideMat.emissive.setHex(gHex); sideMat.emissiveIntensity = 0.30;
+        topMat.emissive.setHex(gHex);  topMat.emissiveIntensity  = 0.14;
+      } else if (!state.selBld && fl > 0 && f === fl && isProdF) {
+        const gHex = state.layer === 'live' ? 0xf59e0b : 0x38bdf8;
+        led.visible = true;
+        led.material.color.setHex(gHex);
+        led.material.opacity = 0.32;
+        sideMat.emissive.setHex(gHex); sideMat.emissiveIntensity = 0.14;
+        topMat.emissive.setHex(0x000000); topMat.emissiveIntensity = 0;
+      } else {
+        led.visible = false;
+        sideMat.emissive.setHex(0x000000); sideMat.emissiveIntensity = 0;
+        topMat.emissive.setHex(0x000000);  topMat.emissiveIntensity = 0;
+      }
+    }
+
+    for (const br of brList) {
+      const lit = (state.layer === 'live') && (fl === 0 || br.f === fl);
+      br.mesh.material.emissive.setHex(lit ? 0xf59e0b : 0x000000);
+      br.mesh.material.emissiveIntensity = lit ? 0.85 : 0.0;
+    }
+
+    const activeAgvF = (fl >= 1 && fl <= 4) ? fl : 3;
+    for (const fKey of [1, 2, 3, 4]) {
+      agvFiberGrps[fKey].visible = (state.layer === 'live') && (fKey === activeAgvF) && (fl !== 5);
+    }
+
+    // Show 3D BLE Personnel Beacons on physical sandbox in 'live' mode (all campus pins on active floor!)
+    for (const bp of blePins) {
+      const fMatch = (fl === 0) || (bp.v.f === fl);
+      bp.grp.visible = (state.layer === 'live') && fMatch;
+    }
+
+    // Sync left-panel building & floor active buttons bidirectionally
+    document.querySelectorAll('[data-bld]').forEach(btn => {
+      const val = btn.dataset.bld;
+      btn.classList.toggle('on', (val === 'all' && !state.selBld) || (val === state.selBld));
+    });
+    document.querySelectorAll('[data-floor]').forEach(btn => {
+      btn.classList.toggle('on', btn.dataset.floor === state.floor);
+      if (btn.dataset.floor === '5') {
+        btn.disabled = (state.selBld && state.selBld !== '1#');
+      }
+    });
+
+    hoverTip.style.display = 'none';
+    texDirty = true;
+  }
+
+  /* =====================================================================
+     Orbit Camera + Click Any Building to Sync 98" Wall Screen + Double-Click Reset
+     ===================================================================== */
+  const DEFAULT_CAM = { yaw: 0.42, pitch: 0.36, dist: 5.25, tx: 0, ty: 1.12, tz: -0.22 };
+  const camState = { ...DEFAULT_CAM };
+  const camTarget = { ...DEFAULT_CAM };
+  const raycaster = new THREE.Raycaster();
+  const ndc = new THREE.Vector2();
+  const hoverTip = document.getElementById('hover-tip');
+
+  function pickBld(cx, cy) {
+    const rect = canvas.getBoundingClientRect();
+    ndc.x = ((cx - rect.left) / rect.width) * 2 - 1;
+    ndc.y = -((cy - rect.top) / rect.height) * 2 + 1;
+    raycaster.setFromCamera(ndc, camera);
+    const hits = raycaster.intersectObjects(hitBoxes, false);
+    return (hits.length > 0 && hits[0].object.userData.bld) ? hits[0].object.userData.bld : null;
+  }
+
+  let dragging = 0, lx = 0, ly = 0, downX = 0, downY = 0;
+  canvas.addEventListener('pointerdown', e => {
+    dragging = (e.button === 2 || e.shiftKey) ? 2 : 1;
+    lx = downX = e.clientX; ly = downY = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (dragging) {
+      hoverTip.style.display = 'none';
+      const dx = e.clientX - lx, dy = e.clientY - ly; lx = e.clientX; ly = e.clientY;
+      if (dragging === 1) {
+        camTarget.yaw -= dx * 0.006;
+        camTarget.pitch = Math.max(0.05, Math.min(1.48, camTarget.pitch + dy * 0.005));
+      } else {
+        const s = camTarget.dist * 0.0014;
+        camTarget.tx -= (Math.cos(camTarget.yaw) * dx) * s;
+        camTarget.tz -= (-Math.sin(camTarget.yaw) * dx) * s;
+        camTarget.ty = Math.max(0.4, Math.min(2.8, camTarget.ty + dy * s));
+      }
+      return;
+    }
+    const b = pickBld(e.clientX, e.clientY);
+    if (b) {
+      const fl = state.floor === 'all' ? 3 : Number(state.floor);
+      canvas.style.cursor = 'pointer';
+      hoverTip.style.display = 'block';
+      hoverTip.style.left = (e.clientX + 14) + 'px';
+      hoverTip.style.top  = (e.clientY - 12) + 'px';
+      hoverTip.textContent = `点击 ${b.id}（${fl}F · ${b.fNames[fl] || ''}）亮灯并联动墙屏`;
+    } else {
+      canvas.style.cursor = 'grab';
+      hoverTip.style.display = 'none';
+    }
+  });
+  canvas.addEventListener('pointerup', e => {
+    const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+    const wasLeft = (dragging === 1);
+    dragging = 0;
+    if (wasLeft && moved < 5) {
+      const b = pickBld(e.clientX, e.clientY);
+      if (b) {
+        state.selBld = (state.selBld === b.id) ? null : b.id;
+        if (state.selBld && (camTarget.pitch > 0.72 || camTarget.dist < 3.6)) {
+          camTarget.pitch = Math.min(camTarget.pitch, 0.42);
+          camTarget.dist = Math.max(camTarget.dist, 4.7);
+        }
+        syncScene();
+      }
+    }
+  });
+  canvas.addEventListener('pointerleave', () => { hoverTip.style.display = 'none'; });
+  canvas.addEventListener('dblclick', () => { Object.assign(camTarget, DEFAULT_CAM); });
+  canvas.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('wheel', e => {
+    e.preventDefault();
+    const step = Math.max(-0.035, Math.min(0.035, e.deltaY * 0.0005));
+    camTarget.dist = Math.max(1.5, Math.min(8.5, camTarget.dist * (1 + step)));
+  }, { passive: false });
+
+  document.querySelectorAll('[data-bld]').forEach(btn => btn.addEventListener('click', () => {
+    const val = btn.dataset.bld;
+    state.selBld = (val === 'all') ? null : val;
+    if (state.selBld && state.selBld !== '1#' && state.floor === '5') state.floor = '4';
+    syncScene();
+  }));
+  document.querySelectorAll('[data-floor]').forEach(btn => btn.addEventListener('click', () => {
+    if (btn.disabled) return;
+    state.floor = btn.dataset.floor;
+    if (state.floor === '5') state.selBld = '1#';
+    syncScene();
+  }));
+  document.querySelectorAll('[data-layer]').forEach(btn => btn.addEventListener('click', () => {
+    state.layer = btn.dataset.layer;
+    document.querySelectorAll('[data-layer]').forEach(b => b.classList.toggle('on', b === btn));
+    syncScene();
+  }));
+  document.querySelectorAll('[data-light]').forEach(btn => btn.addEventListener('click', () => {
+    state.light = btn.dataset.light;
+    document.querySelectorAll('[data-light]').forEach(b => b.classList.toggle('on', b === btn));
+    syncScene();
+  }));
+
+  window.addEventListener('resize', () => {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  });
+
+  syncScene();
+  const t0 = performance.now();
+  function animate() {
+    requestAnimationFrame(animate);
+    const now = performance.now();
+    const t = (now - t0) * 0.001;
+    for (const k of ['yaw', 'pitch', 'dist', 'tx', 'ty', 'tz']) {
+      camState[k] += (camTarget[k] - camState[k]) * 0.12;
+    }
+    const rH = Math.cos(camState.pitch) * camState.dist;
+    camera.position.set(
+      camState.tx + Math.sin(camState.yaw) * rH,
+      camState.ty + Math.sin(camState.pitch) * camState.dist,
+      camState.tz + Math.cos(camState.yaw) * rH
+    );
+    camera.lookAt(camState.tx, camState.ty, camState.tz);
+
+    if (texDirty || (now - lastTexTime >= 50)) {
+      drawWallScreen(t);
+      texDirty = false;
+      lastTexTime = now;
+    }
+
+    if (state.layer === 'live') {
+      for (const c of agvDots) {
+        let dist = (((t * 0.22 + c.offset) % 1) * c.total);
+        for (const [a, b, len, ang] of c.segs) {
+          if (dist <= len) {
+            const f = len > 0 ? dist / len : 0;
+            const czPos = a[1] + (b[1] - a[1]) * f;
+            const cyOff = czPos < B1_SOUTH_Z ? (FH + 0.006) : 0.006;
+            c.mesh.position.set(a[0] + (b[0] - a[0]) * f, cyOff, czPos);
+            c.mesh.rotation.y = ang;
+            break;
+          }
+          dist -= len;
+        }
+      }
+      for (const bp of blePins) {
+        if (!bp.grp.visible) continue;
+        const wx = bp.v.x + Math.sin(t * 0.7 + bp.vi * 1.7) * 2.5;
+        const topF = (bp.v.bld === '1#') ? 5 : 4;
+        bp.grp.position.set(wxToX(wx), TABLE_Y + topF * FH + 0.004, wzToZ(bp.v.z));
+        const pulse = (t * 1.1 + bp.vi * 0.27) % 1;
+        const sc = 1 + pulse * 2.0;
+        bp.ring.scale.set(sc, sc, 1);
+        bp.ring.material.opacity = (1 - pulse) * 0.85;
+      }
+    }
+
+    renderer.render(scene, camera);
+  }
+  animate();
+})();
+</script>
+</body>
+</html>
